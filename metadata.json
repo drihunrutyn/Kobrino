@@ -1,0 +1,6 @@
+{
+  "name": "Код Арины — цифровая изба няни Пушкина",
+  "description": "Статический интерактивный демо-сервис музея «Домик няни А. С. Пушкина» в Кобрино: Сказкотека, Лаборатория слова, AR-квест и механика «Клубок».",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
