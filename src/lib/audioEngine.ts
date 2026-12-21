@@ -5,10 +5,13 @@ const MAX_MASTER_GAIN = 0.34;
 class IzbaAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private rmsBuffer: Uint8Array | null = null;
   private stopNodes: Array<() => void> = [];
   private activeMode: SoundMode | null = null;
   private chimeTimer: number | null = null;
   private targetVolume = 0.7;
+  private muted = false;
 
   public isPlaying(): boolean {
     return this.activeMode !== null;
@@ -18,16 +21,52 @@ class IzbaAudioEngine {
     return this.activeMode;
   }
 
-  public setVolume(volume: number): void {
-    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
-    this.targetVolume = clamped;
+  public getVolume(): number {
+    return this.targetVolume;
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public getAnalyser(): AnalyserNode | null {
+    return this.analyser;
+  }
+
+  public getRMS(): number {
+    if (!this.analyser || this.muted || this.activeMode === null) return 0;
+    if (!this.rmsBuffer || this.rmsBuffer.length !== this.analyser.fftSize) {
+      this.rmsBuffer = new Uint8Array(this.analyser.fftSize);
+    }
+    this.analyser.getByteTimeDomainData(this.rmsBuffer as Uint8Array<ArrayBuffer>);
+    let sumSq = 0;
+    for (let i = 0; i < this.rmsBuffer.length; i++) {
+      const norm = (this.rmsBuffer[i] - 128) / 128;
+      sumSq += norm * norm;
+    }
+    return Math.sqrt(sumSq / this.rmsBuffer.length);
+  }
+
+  private applyGain(): void {
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
-      const gainValue = Math.max(0.0001, clamped * MAX_MASTER_GAIN);
+      const effective = this.muted ? 0 : this.targetVolume;
+      const gainValue = Math.max(0.0001, effective * MAX_MASTER_GAIN);
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
       this.masterGain.gain.linearRampToValueAtTime(gainValue, now + 0.12);
     }
+  }
+
+  public setMuted(muted: boolean): void {
+    this.muted = muted;
+    this.applyGain();
+  }
+
+  public setVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
+    this.targetVolume = clamped;
+    this.applyGain();
   }
 
   public stop(): void {
@@ -44,6 +83,7 @@ class IzbaAudioEngine {
     }
     this.stopNodes = [];
     this.masterGain = null;
+    this.analyser = null;
     this.activeMode = null;
   }
 
@@ -62,11 +102,19 @@ class IzbaAudioEngine {
       }
       const ctx = this.ctx;
       const master = ctx.createGain();
-      const targetGain = Math.max(0.0001, this.targetVolume * MAX_MASTER_GAIN);
+      const effective = this.muted ? 0 : this.targetVolume;
+      const targetGain = Math.max(0.0001, effective * MAX_MASTER_GAIN);
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
       master.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.65);
-      master.connect(ctx.destination);
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.8;
+
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
       this.masterGain = master;
+      this.analyser = analyser;
       this.activeMode = mode;
 
       // Filtered pink-like noise buffer for hearth / blizzard / linen rustle

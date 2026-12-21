@@ -1,9 +1,5 @@
 import React, {useState} from 'react';
 import {
-  Compass,
-  Sparkles,
-  BookOpen,
-  Volume2,
   ArrowRight,
   Eye,
   MapPin,
@@ -14,6 +10,9 @@ import {
 import {IZBA_HOTSPOTS, IzbaHotspot, MUSEUM_INFO, RouteId} from '../data/museumData';
 import {JourneyState, ProgressSummary, VisitMode} from '../lib/journeyState';
 import {ArtImage} from './ArtImage';
+import {HOTSPOT_MOTIF, MotifCandle, MotifSpindle, MotifYarn} from './motifs';
+import {LaceFrame, OrnamentDivider, RevealBlock, StitchButton} from './ornaments';
+import {ThreadSpine} from './ThreadSpine';
 
 interface InteractiveIzbaProps {
   state: JourneyState;
@@ -47,12 +46,12 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
       <section className="relative pt-2 space-y-5">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-4">
-            <p className="font-ui text-xs tracking-[0.22em] text-[#E7B764] uppercase">
+            <p className="font-ritual text-[11px] text-[#E7B764]">
               Д. Кобрино · Изба конца XVIII века · Цифровая среда музея
             </p>
-            <h1 className="font-display text-4xl leading-[1.04] tracking-tight text-[#FAF2E3] sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="font-display text-4xl leading-[1.06] tracking-tight text-[#FAF2E3] sm:text-5xl lg:text-[3.4rem]">
               Тёплая тишина избы, где{' '}
-              <span className="font-poem italic text-[#E7B764]">сказка излучает свет</span>
+              <span className="font-folk text-[#E7B764]">сказка излучает свет</span>
             </h1>
             <p className="font-ui text-xs uppercase tracking-[0.16em] text-[#E7B764]">
               {MUSEUM_INFO.usp}
@@ -187,6 +186,7 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
 
             {visibleHotspots.map((spot) => {
               const isSelected = activeHotspot.id === spot.id;
+              const MotifIcon = HOTSPOT_MOTIF[spot.id] || MotifSpindle;
               return (
                 <button
                   key={spot.id}
@@ -202,22 +202,22 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
                     }`}
                   />
                   <span
-                    className={`beacon-core relative flex h-7 w-7 items-center justify-center rounded-full border transition-transform group-hover:scale-110 ${
+                    className={`beacon-core relative flex h-8 w-8 items-center justify-center rounded-full border transition-transform group-hover:scale-110 ${
                       isSelected
                         ? 'border-[#FAF2E3] bg-[#C44A2D] text-[#FAF2E3] shadow-[0_0_22px_rgba(231,183,100,0.85)]'
                         : 'border-[#E7B764] bg-[#14100D]/85 text-[#E7B764] shadow-[0_0_16px_rgba(231,183,100,0.55)]'
                     }`}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <MotifIcon size={17} />
                   </span>
-                  <span className="mt-1.5 hidden whitespace-nowrap rounded bg-[#14100D]/90 px-2 py-0.5 font-ui text-[11px] text-[#EDE2CF] shadow sm:block">
+                  <span className="beacon-label mt-1.5 hidden whitespace-nowrap rounded bg-[#14100D]/90 px-2 py-0.5 font-ui text-[11px] text-[#EDE2CF] shadow sm:block">
                     {spot.label}
                   </span>
                 </button>
               );
             })}
 
-            <div className="pointer-events-none absolute bottom-2.5 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-[11px] text-[#F3D28C] sm:hidden">
+            <div className="beacon-label pointer-events-none absolute bottom-2.5 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-[11px] text-[#F3D28C] sm:hidden">
               {activeHotspot.label}
             </div>
           </div>
@@ -246,14 +246,13 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
             </div>
 
             <div className="mt-6 space-y-2.5 pt-4 border-t border-[#E7B764]/10">
-              <button
-                type="button"
+              <StitchButton
                 onClick={() => onNavigate(activeHotspot.targetRoute, activeHotspot.targetItemId)}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#E7B764] px-4 py-2.5 font-ui text-sm font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C]"
+                className="w-full"
               >
                 <span>Войти в этот раздел</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </StitchButton>
               <p className="text-center font-ui text-[11px] text-[#B3A48D]">
                 {state.visitMode === 'izba'
                   ? 'В избе найдите табличку с этим предметом'
@@ -264,11 +263,26 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
         </div>
       </section>
 
+      <OrnamentDivider label="Нить-код" />
+
+      {/* Интерактивный центр: светящийся клубок и лучи ко всем разделам */}
+      <RevealBlock>
+        <ThreadSpine
+          progressPercent={progress.percent}
+          unlockedHeroes={state.unlockedHeroes}
+          storiesDone={progress.storiesDone}
+          storiesTotal={progress.storiesTotal}
+          versesDone={progress.versesDone}
+          versesTotal={progress.versesTotal}
+          onNavigate={onNavigate}
+        />
+      </RevealBlock>
+
       {/* Сакральная триада: Веретено, Арина, Клубок */}
-      <section className="space-y-5">
+      <RevealBlock className="space-y-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E7B764]/15 pb-3">
           <div>
-            <p className="font-ui text-xs tracking-[0.18em] text-[#E7B764] uppercase">
+            <p className="font-ritual text-[11px] text-[#E7B764]">
               Архитектура маршрута
             </p>
             <h2 className="font-display text-3xl text-[#FAF2E3]">Три модуля — одна золотая нить</h2>
@@ -290,7 +304,7 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
-              <span className="absolute top-3 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-xs text-[#E7B764] border border-[#E7B764]/25">
+              <span className="absolute top-3 left-3 rounded border border-[#E7B764]/25 bg-[#14100D]/85 px-2.5 py-1 font-folk text-xs text-[#E7B764]">
                 I · Сказкотека
               </span>
             </div>
@@ -298,7 +312,7 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-2xl text-[#FAF2E3]">Слушать у печи и прялки</h3>
-                  <Volume2 className="h-4 w-4 text-[#E7B764]" />
+                  <MotifSpindle size={20} className="shrink-0 text-[#E7B764]" />
                 </div>
                 <p className="font-book text-sm leading-relaxed text-[#D8CBB6]">
                   Четыре звуковые картины избы с живым словарём старинных слов, подсвеченных прямо
@@ -332,7 +346,7 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
                 className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
-              <span className="absolute top-3 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-xs text-[#E7B764] border border-[#E7B764]/25">
+              <span className="absolute top-3 left-3 rounded border border-[#E7B764]/25 bg-[#14100D]/85 px-2.5 py-1 font-folk text-xs text-[#E7B764]">
                 II · Лаборатория слова
               </span>
             </div>
@@ -340,11 +354,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-2xl text-[#FAF2E3]">Исходный код строки</h3>
-                  <BookOpen className="h-4 w-4 text-[#E7B764]" />
+                  <MotifCandle size={20} className="shrink-0 text-[#E7B764]" />
                 </div>
                 <p className="font-book text-sm leading-relaxed text-[#D8CBB6]">
-                  Разберите пушкинские стихи на народные говоры, откройте личный ономастикон и
-                  включите полноэкранный режим планшета для избы.
+                  Разберите пушкинские стихи на народные говоры, откройте личный словарь старинных
+                  слов и включите полноэкранный режим планшета для избы.
                 </p>
               </div>
               <div className="mt-5 flex items-center justify-between border-t border-[#E7B764]/10 pt-3">
@@ -374,7 +388,7 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
-              <span className="absolute top-3 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-xs text-[#E7B764] border border-[#E7B764]/25">
+              <span className="absolute top-3 left-3 rounded border border-[#E7B764]/25 bg-[#14100D]/85 px-2.5 py-1 font-folk text-xs text-[#E7B764]">
                 III · Квест и Клубок
               </span>
             </div>
@@ -382,11 +396,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-2xl text-[#FAF2E3]">Герои во дворе и открытка</h3>
-                  <Compass className="h-4 w-4 text-[#E7B764]" />
+                  <MotifYarn size={20} className="shrink-0 text-[#E7B764]" />
                 </div>
                 <p className="font-book text-sm leading-relaxed text-[#D8CBB6]">
-                  Шесть образов Серебряного века — в живой камере или на картине двора. Сплетите
-                  свой клубок и скачайте памятную открытку.
+                  Герои пушкинских сказок в живописной манере Серебряного века — в живой камере или
+                  на картине двора. Сплетите свой клубок и скачайте памятную открытку.
                 </p>
               </div>
               <div className="mt-5 flex items-center justify-between border-t border-[#E7B764]/10 pt-3">
@@ -405,29 +419,31 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
             </div>
           </article>
         </div>
-      </section>
+      </RevealBlock>
 
       {/* Краткая подлинная справка о Кобрино */}
-      <section className="rounded-xl border border-[#E7B764]/15 bg-[#18120E]/85 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="font-ui text-xs uppercase tracking-[0.14em] text-[#E7B764]">
-              Реальный памятник · {MUSEUM_INFO.address}
-            </p>
-            <p className="font-book text-sm text-[#D8CBB6]">
-              {MUSEUM_INFO.izbaAge} {MUSEUM_INFO.authenticRelic}
-            </p>
+      <RevealBlock>
+        <LaceFrame className="bg-[#18120E]/85 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="font-ritual text-[11px] text-[#E7B764]">
+                Реальный памятник · {MUSEUM_INFO.address}
+              </p>
+              <p className="font-book text-sm text-[#D8CBB6]">
+                {MUSEUM_INFO.izbaAge} {MUSEUM_INFO.authenticRelic}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('about')}
+              className="inline-flex shrink-0 items-center gap-2 rounded border border-[#E7B764]/40 px-4 py-2 font-ui text-xs text-[#EDE2CF] transition-colors hover:border-[#E7B764] hover:text-[#F3D28C]"
+            >
+              <Eye className="h-4 w-4" />
+              <span>О музее, фото и QR-таблички</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('about')}
-            className="inline-flex shrink-0 items-center gap-2 rounded border border-[#E7B764]/40 px-4 py-2 font-ui text-xs text-[#EDE2CF] transition-colors hover:border-[#E7B764] hover:text-[#F3D28C]"
-          >
-            <Eye className="h-4 w-4" />
-            <span>О музее, фото и QR-таблички</span>
-          </button>
-        </div>
-      </section>
+        </LaceFrame>
+      </RevealBlock>
     </div>
   );
 };

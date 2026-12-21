@@ -21,6 +21,16 @@ import {matchDialectForms} from '../lib/highlight';
 import {JourneyState} from '../lib/journeyState';
 import {track} from '../lib/analytics';
 import {ArtImage} from './ArtImage';
+import {WaveformThreads} from './WaveformThreads';
+import {HeroConstellation} from './HeroConstellation';
+import {OrnamentDivider} from './ornaments';
+
+const STORY_CONSTELLATION: Record<string, string> = {
+  pryalka: 'squirrel',
+  cradle: 'goldfish',
+  torba: 'swan',
+  winter: 'kot',
+};
 
 const AUDIO_PREFS_KEY = 'kod_ariny_audio_v1';
 
@@ -58,6 +68,8 @@ function saveAudioPrefs(prefs: AudioPrefs): void {
 interface SkazkotekaViewProps {
   state: JourneyState;
   initialItemId?: string;
+  globalMuted?: boolean;
+  onToggleGlobalMute?: () => void;
   onMarkHeard: (storyId: string) => void;
   onCollectWord: (wordId: string) => void;
   onNavigate: (route: RouteId) => void;
@@ -102,6 +114,8 @@ function renderHighlightedParagraph(
 export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
   state,
   initialItemId,
+  globalMuted,
+  onToggleGlobalMute,
   onMarkHeard,
   onCollectWord,
   onNavigate,
@@ -118,6 +132,7 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [selectedWord, setSelectedWord] = useState<DialectWord | null>(null);
   const [audioPrefs, setAudioPrefs] = useState<AudioPrefs>(() => loadAudioPrefs(state.visitMode));
+  const [mediaView, setMediaView] = useState<'oil' | 'thread' | 'photo'>('oil');
 
   useEffect(() => {
     if (initialItemId) {
@@ -128,10 +143,13 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
     }
   }, [initialItemId]);
 
+  const effectiveMuted = typeof globalMuted === 'boolean' ? globalMuted : audioPrefs.muted;
+
   useEffect(() => {
-    izbaAudio.setVolume(audioPrefs.muted ? 0 : audioPrefs.volume);
-    saveAudioPrefs(audioPrefs);
-  }, [audioPrefs]);
+    izbaAudio.setVolume(audioPrefs.volume);
+    izbaAudio.setMuted(effectiveMuted);
+    saveAudioPrefs({volume: audioPrefs.volume, muted: effectiveMuted});
+  }, [audioPrefs.volume, effectiveMuted]);
 
   useEffect(() => {
     return () => {
@@ -167,7 +185,8 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
       izbaAudio.stop();
       setIsPlaying(false);
     } else {
-      izbaAudio.setVolume(audioPrefs.muted ? 0 : audioPrefs.volume);
+      izbaAudio.setVolume(audioPrefs.volume);
+      izbaAudio.setMuted(effectiveMuted);
       izbaAudio.start(activeStory.soundMode);
       setIsPlaying(true);
       onMarkHeard(activeStory.id);
@@ -176,11 +195,27 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
   };
 
   const handleVolumeChange = (volume: number) => {
-    setAudioPrefs((prev) => ({volume, muted: volume === 0 ? true : false && prev.muted}));
+    setAudioPrefs({volume, muted: volume === 0});
+    if (volume > 0 && effectiveMuted && onToggleGlobalMute) {
+      onToggleGlobalMute();
+    } else if (volume === 0 && !effectiveMuted && onToggleGlobalMute) {
+      onToggleGlobalMute();
+    }
   };
 
   const toggleMute = () => {
-    setAudioPrefs((prev) => ({...prev, muted: !prev.muted}));
+    if (onToggleGlobalMute) {
+      onToggleGlobalMute();
+    } else {
+      setAudioPrefs((prev) => ({...prev, muted: !prev.muted}));
+    }
+  };
+
+  const handleSwitchMedia = (next: 'oil' | 'thread' | 'photo') => {
+    setMediaView(next);
+    if (next === 'photo') {
+      track('authentic_photo_view', {storyId: activeStory.id});
+    }
   };
 
   const handleWordClick = (word: DialectWord) => {
@@ -198,10 +233,10 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
       {/* Заголовок модуля */}
       <div className="flex flex-col gap-3 border-b border-[#E7B764]/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-ui text-xs uppercase tracking-[0.2em] text-[#E7B764]">
+          <p className="font-ritual text-[11px] text-[#E7B764]">
             Модуль I · Иммерсивный звук избы
           </p>
-          <h1 className="font-display text-3xl text-[#FAF2E3] sm:text-4xl">Сказкотека</h1>
+          <h1 className="font-folk text-3xl text-[#FAF2E3] sm:text-4xl">Сказкотека</h1>
           <p className="mt-1 font-book text-sm text-[#D8CBB6]">
             Выберите предмет в избе, включите звуковую атмосферу и нажимайте на золотые слова в
             тексте — они пополнят ваш словарь.
@@ -251,13 +286,41 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
       {/* Главный камерный экран Сказкотеки */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Левая колонка: Камерный плеер с картиной */}
-        <div className="izba-frame flex flex-col justify-between rounded-xl bg-gradient-to-b from-[#16231C] via-[#15120F] to-[#14100D] p-6 lg:col-span-5">
-          <div className="space-y-5 text-center">
-            <p className="font-ui text-[11px] uppercase tracking-[0.2em] text-[#E7B764]">
+        <div
+          className={`izba-frame flex flex-col justify-between rounded-xl bg-gradient-to-b from-[#16231C] via-[#15120F] to-[#14100D] p-6 lg:col-span-5 ${
+            activeStory.id === 'winter' ? 'frost-vignette' : ''
+          }`}
+        >
+          <div className="space-y-4 text-center">
+            <p className="font-ritual text-[10px] text-[#E7B764]">
               {activeStory.locationInIzba}
             </p>
 
-            {/* Арочный медальон картины */}
+            {/* Переключатель Масло / Нить / Подлинное фото */}
+            <div className="inline-flex rounded-md border border-[#E7B764]/25 bg-[#14100D]/80 p-0.5 font-ui text-[11px]">
+              {(
+                [
+                  {id: 'oil', label: 'Масло'},
+                  {id: 'thread', label: 'Нить'},
+                  {id: 'photo', label: 'Подлинное фото'},
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSwitchMedia(tab.id)}
+                  className={`rounded px-2.5 py-1 transition-colors ${
+                    mediaView === tab.id
+                      ? 'bg-[#E7B764] font-medium text-[#14100D]'
+                      : 'text-[#D8CBB6] hover:text-[#FAF2E3]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Арочный медальон картины / нити / подлинного фото */}
             <div className="relative mx-auto w-56 sm:w-64">
               <div
                 className={`overflow-hidden rounded-t-full rounded-b-lg border-2 transition-all duration-700 ${
@@ -266,13 +329,30 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
                     : 'border-[#E7B764]/45'
                 }`}
               >
-                <ArtImage
-                  src={activeStory.artifactImage}
-                  alt={activeStory.objectName}
-                  sizes="256px"
-                  className="aspect-[4/5] w-full object-cover"
-                />
+                {mediaView === 'thread' ? (
+                  <HeroConstellation
+                    heroId={STORY_CONSTELLATION[activeStory.id] || 'kot'}
+                    heroName={activeStory.objectName}
+                    unlocked={isHeard}
+                  />
+                ) : (
+                  <ArtImage
+                    src={mediaView === 'photo' ? activeStory.authenticPhoto : activeStory.artifactImage}
+                    alt={
+                      mediaView === 'photo'
+                        ? `Подлинная экспозиция музея: ${activeStory.objectName}`
+                        : activeStory.objectName
+                    }
+                    sizes="256px"
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                )}
               </div>
+              {mediaView === 'photo' && (
+                <p className="mt-1.5 font-ui text-[10px] text-[#B3A48D]">
+                  Подлинное фото интерьера музея в Кобрино
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -281,8 +361,17 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
             </div>
           </div>
 
+          {/* Живая волна нитей + клубок от анализатора звука */}
+          <div className="mt-4">
+            <WaveformThreads
+              isPlaying={isPlaying}
+              muted={effectiveMuted}
+              progress={Math.min(1, elapsedSec / 45)}
+            />
+          </div>
+
           {/* Живой аудио-плеер */}
-          <div className="mt-6 space-y-4 border-t border-[#E7B764]/15 pt-5">
+          <div className="mt-4 space-y-4 border-t border-[#E7B764]/15 pt-4">
             <div className="flex items-center gap-4">
               <button
                 type="button"
@@ -316,10 +405,10 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={audioPrefs.muted ? 'Включить звук' : 'Выключить звук'}
+                aria-label={effectiveMuted ? 'Включить звук' : 'Выключить звук'}
                 className="text-[#E7B764] transition-colors hover:text-[#F3D28C]"
               >
-                {audioPrefs.muted || audioPrefs.volume === 0 ? (
+                {effectiveMuted || audioPrefs.volume === 0 ? (
                   <VolumeX className="h-4 w-4" />
                 ) : (
                   <Volume2 className="h-4 w-4" />
@@ -330,13 +419,13 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
                 min={0}
                 max={1}
                 step={0.05}
-                value={audioPrefs.muted ? 0 : audioPrefs.volume}
+                value={effectiveMuted ? 0 : audioPrefs.volume}
                 onChange={(e) => handleVolumeChange(Number(e.target.value))}
                 aria-label="Громкость звука избы"
                 className="h-1.5 flex-1 cursor-pointer accent-[#E7B764]"
               />
               <span className="w-9 text-right font-ui text-[11px] tabular-nums text-[#B3A48D]">
-                {Math.round((audioPrefs.muted ? 0 : audioPrefs.volume) * 100)}%
+                {Math.round((effectiveMuted ? 0 : audioPrefs.volume) * 100)}%
               </span>
             </div>
 
@@ -396,7 +485,8 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
             </div>
           </div>
 
-          {/* Встроенный словарь главы (Ономастикон) */}
+          {/* Встроенный словарь главы */}
+          <OrnamentDivider />
           <div className="izba-frame rounded-xl bg-[#19130F] p-5 sm:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-ui text-xs uppercase tracking-[0.15em] text-[#E7B764]">

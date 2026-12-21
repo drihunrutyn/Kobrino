@@ -1,4 +1,5 @@
 import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {Volume2, VolumeX} from 'lucide-react';
 import {
   AR_HEROES,
   LAB_VERSES,
@@ -18,11 +19,55 @@ import {
   unlockArHero,
   VisitMode,
 } from './lib/journeyState';
+import {
+  applyAtmosphereToDom,
+  AtmosphereSettings,
+  loadAtmosphere,
+  saveAtmosphere,
+} from './lib/atmosphere';
+import {izbaAudio} from './lib/audioEngine';
 import {track} from './lib/analytics';
 import {SacredLogo} from './components/SacredLogo';
 import {ArtImage} from './components/ArtImage';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import {InteractiveIzba} from './components/InteractiveIzba';
+import {AtmospherePanel} from './components/AtmospherePanel';
+
+const AUDIO_PREFS_KEY = 'kod_ariny_audio_v1';
+
+const EMBER_SEEDS = Array.from({length: 16}, (_, i) => ({
+  left: `${8 + ((i * 37) % 84)}%`,
+  drift: `${i % 2 === 0 ? 1 : -1}${10 + ((i * 13) % 24)}px`,
+  duration: `${5.8 + (i % 5) * 1.15}s`,
+  delay: `${(i * 0.55) % 6.5}s`,
+}));
+
+function loadInitialMuted(): boolean {
+  try {
+    const raw = window.localStorage.getItem(AUDIO_PREFS_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as {muted?: boolean};
+    return Boolean(parsed.muted);
+  } catch {
+    return false;
+  }
+}
+
+function persistMutedFlag(muted: boolean): void {
+  try {
+    const raw = window.localStorage.getItem(AUDIO_PREFS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as {volume?: number; muted?: boolean}) : {};
+    window.localStorage.setItem(
+      AUDIO_PREFS_KEY,
+      JSON.stringify({
+        volume: typeof parsed.volume === 'number' ? parsed.volume : 0.7,
+        muted,
+      })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const SkazkotekaView = lazy(() =>
   import('./components/SkazkotekaView').then((m) => ({default: m.SkazkotekaView}))
@@ -107,9 +152,25 @@ export default function App() {
   const [targetHero, setTargetHero] = useState<string | undefined>(initialHash.hero);
   const [tabletParam, setTabletParam] = useState<boolean>(Boolean(initialHash.tablet));
   const [state, setState] = useState<JourneyState>(() => loadState());
+  const [atmosphere, setAtmosphere] = useState<AtmosphereSettings>(() => loadAtmosphere());
+  const [globalMuted, setGlobalMuted] = useState<boolean>(() => loadInitialMuted());
   const [offlineReady, setOfflineReady] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    applyAtmosphereToDom(atmosphere);
+    saveAtmosphere(atmosphere);
+  }, [atmosphere]);
+
+  useEffect(() => {
+    izbaAudio.setMuted(globalMuted);
+    persistMutedFlag(globalMuted);
+  }, [globalMuted]);
+
+  const handleToggleMute = useCallback(() => {
+    setGlobalMuted((prev) => !prev);
+  }, []);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -237,8 +298,12 @@ export default function App() {
     commit(() => resetJourney());
   }, [commit]);
 
+  const activeSparks = atmosphere.motion
+    ? EMBER_SEEDS.slice(0, Math.max(0, Math.min(16, atmosphere.particles)))
+    : [];
+
   return (
-    <div className="relative min-h-screen bg-[#14100D] text-[#EDE2CF]">
+    <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--ink-body)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[#E7B764] focus:px-4 focus:py-2 focus:font-ui focus:text-xs focus:font-medium focus:text-[#14100D]"
@@ -250,7 +315,7 @@ export default function App() {
       </div>
 
       {/* Сакральный фон кобринской избы на минимальной прозрачности */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 opacity-[0.13]">
+      <div aria-hidden="true" className="izba-bg-layer pointer-events-none fixed inset-0 z-0 opacity-[0.13]">
         <ArtImage
           src="./art/izba-sacred-bg-1280.webp"
           alt=""
@@ -261,11 +326,31 @@ export default function App() {
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#14100D]/80 via-[#14100D]/75 to-[#14100D]"
+        className="izba-bg-scrim pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#1B130C]/80 via-[#1B130C]/75 to-[#1B130C]"
       />
 
+      {/* Плёночное зерно (SVG feTurbulence) */}
+      {atmosphere.grain && <div aria-hidden="true" className="film-grain" />}
+
+      {/* Небольшой поток тёплых искр от клубка (≤16 CSS-элементов) */}
+      {activeSparks.map((s, idx) => (
+        <span
+          key={idx}
+          aria-hidden="true"
+          className="ember-spark"
+          style={
+            {
+              left: s.left,
+              '--ex': s.drift,
+              '--ed': s.duration,
+              '--edel': s.delay,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+
       {/* Шапка цифровой среды */}
-      <header className="sticky top-0 z-30 border-b border-[#E7B764]/15 bg-[#14100D]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#E7B764]/15 bg-[#1B130C]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6">
           <button
             type="button"
@@ -274,10 +359,10 @@ export default function App() {
           >
             <SacredLogo size={40} />
             <div className="min-w-0">
-              <div className="font-display text-xl leading-none text-[#FAF2E3]">
+              <div className="font-folk text-xl leading-none tracking-wide text-[#FAF2E3]">
                 {MUSEUM_INFO.projectTitle}
               </div>
-              <div className="mt-1 truncate font-ui text-[11px] tracking-[0.08em] text-[#B3A48D]">
+              <div className="mt-1 truncate font-ritual text-[10px] text-[#B3A48D]">
                 <span className="sm:hidden">Кобрино · XVIII век</span>
                 <span className="hidden sm:inline">Кобрино · Изба няни Пушкина</span>
               </div>
@@ -306,7 +391,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Живой индикатор нити + бейдж офлайн-готовности */}
+          {/* Живой индикатор нити + постоянная кнопка звука + бейдж офлайн-готовности */}
           <div className="flex shrink-0 items-center gap-2">
             {offlineReady && (
               <span
@@ -316,6 +401,15 @@ export default function App() {
                 Офлайн готов
               </span>
             )}
+            <button
+              type="button"
+              onClick={handleToggleMute}
+              aria-label={globalMuted ? 'Включить звук избы' : 'Выключить звук избы'}
+              title={globalMuted ? 'Включить звук' : 'Выключить звук'}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E7B764]/30 bg-[#1B140F] text-[#F3D28C] transition-colors hover:border-[#E7B764]"
+            >
+              {globalMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
             <button
               type="button"
               onClick={() => navigate('klubok')}
@@ -385,6 +479,8 @@ export default function App() {
               <SkazkotekaView
                 state={state}
                 initialItemId={targetPoint}
+                globalMuted={globalMuted}
+                onToggleGlobalMute={handleToggleMute}
                 onMarkHeard={handleMarkHeard}
                 onCollectWord={handleCollectWord}
                 onNavigate={navigate}
@@ -427,8 +523,16 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
+      {/* Панель управления атмосферой избы (свеча/день, свечение, искры, зерно, движение) */}
+      <AtmospherePanel
+        settings={atmosphere}
+        onChange={setAtmosphere}
+        globalMuted={globalMuted}
+        onToggleMute={handleToggleMute}
+      />
+
       {/* Деликатный подвал избы */}
-      <footer className="relative z-10 border-t border-[#E7B764]/15 bg-[#110D0B] py-6">
+      <footer className="relative z-10 border-t border-[#E7B764]/15 bg-[#110D0B] py-6 pb-20 lg:pb-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-xs font-ui text-[#9D8E78] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex flex-col gap-1">
             <span>

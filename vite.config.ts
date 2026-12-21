@@ -1,8 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+const pruneUnusedDist = () => ({
+  name: 'prune-unused-dist',
+  closeBundle() {
+    for (const rel of ['dist/assets/aistudio', 'dist/fonts/src']) {
+      const target = path.resolve(import.meta.dirname, rel);
+      if (fs.existsSync(target)) {
+        fs.rmSync(target, {recursive: true, force: true});
+      }
+    }
+  },
+});
 
 export default defineConfig(() => {
   return {
@@ -10,6 +23,7 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      pruneUnusedDist(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
@@ -21,8 +35,8 @@ export default defineConfig(() => {
           scope: './',
           display: 'standalone',
           orientation: 'any',
-          background_color: '#14100D',
-          theme_color: '#14100D',
+          background_color: '#1B130C',
+          theme_color: '#1B130C',
           lang: 'ru',
           icons: [
             {
@@ -41,6 +55,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,woff2,avif,webp,png,svg,webmanifest,jpg}'],
+          globIgnores: ['assets/aistudio/**', 'fonts/src/**'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           navigateFallback: 'index.html',

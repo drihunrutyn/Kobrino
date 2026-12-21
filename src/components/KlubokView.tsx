@@ -9,7 +9,8 @@ import {
 } from '../data/museumData';
 import {JourneyState, ProgressSummary} from '../lib/journeyState';
 import {renderPostcardDataUrl} from '../lib/postcardCanvas';
-import {ArtImage} from './ArtImage';
+import {YarnBall} from './YarnBall';
+import {LaceFrame, StitchButton} from './ornaments';
 import {track} from '../lib/analytics';
 
 function dataUrlToFile(dataUrl: string, filename: string): File | null {
@@ -162,10 +163,10 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
       {/* Шапка */}
       <div className="flex flex-col gap-3 border-b border-[#E7B764]/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-ui text-xs uppercase tracking-[0.2em] text-[#E7B764]">
+          <p className="font-ritual text-[11px] text-[#E7B764]">
             Сквозная механика · Финальное полотно
           </p>
-          <h1 className="font-display text-3xl text-[#FAF2E3] sm:text-4xl">
+          <h1 className="font-folk text-3xl text-[#FAF2E3] sm:text-4xl">
             Клубок и памятная открытка
           </h1>
           <p className="mt-1 font-book text-sm text-[#D8CBB6]">
@@ -181,19 +182,16 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="izba-frame flex flex-col justify-between rounded-xl bg-[#19130F] p-6 lg:col-span-5">
           <div className="space-y-5">
-            <div className="relative overflow-hidden rounded-lg border border-[#E7B764]/25">
-              <ArtImage
-                src="./art/klubok-thread-1280.webp"
-                alt="Золотой клубок Арины"
-                sizes="(max-width: 1024px) 100vw, 420px"
-                className="h-52 w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#19130F] via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
-                <span className="font-display text-xl text-[#FAF2E3]">Нити вашего пути</span>
-                <span className="rounded bg-[#14100D]/85 px-2.5 py-0.5 font-ui text-xs text-[#E7B764]">
-                  {progress.klubokReady ? 'Узор готов' : 'Собирается нить'}
-                </span>
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-[#E7B764]/20 bg-[#14100D]/70 p-4">
+              <YarnBall size={96} progress={progress.percent / 100} active={progress.klubokReady} />
+              <div className="flex-1 space-y-1">
+                <div className="font-display text-2xl text-[#FAF2E3]">Нити вашего пути</div>
+                <div className="font-ui text-xs text-[#E7B764]">
+                  {progress.klubokReady ? 'Узор готов' : 'Собирается нить'} · {progress.percent}%
+                </div>
+                <p className="font-book text-xs text-[#B3A48D]">
+                  Чем больше сказок, строк и героев открыто, тем ярче сияет ваш клубок.
+                </p>
               </div>
             </div>
 
@@ -239,7 +237,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
 
               <div className="rounded-lg border border-[#E7B764]/15 bg-[#14100D]/70 p-3.5">
                 <div className="flex items-center justify-between text-xs font-ui">
-                  <span className="text-[#EDE2CF]">III. AR-герои Лукоморья</span>
+                  <span className="text-[#EDE2CF]">III. Герои Лукоморья</span>
                   <span className="text-[#E7B764]">
                     {progress.heroesDone} / {AR_HEROES.length}
                   </span>
@@ -265,7 +263,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
                 <span>Чтобы завершить полный узор</span>
               </div>
               <p className="mt-1 font-book text-xs leading-relaxed text-[#D8CBB6]">
-                Откройте хотя бы по одному шагу в Сказкотеке, Лаборатории слова и AR-квесте — но
+                Откройте хотя бы по одному шагу в Сказкотеке, Лаборатории слова и квесте — но
                 открытку можно настроить уже сейчас.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -305,7 +303,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
         </div>
 
         {/* Конструктор и предпросмотр открытки */}
-        <div className="izba-frame grid gap-6 rounded-xl bg-[#1A140F] p-6 lg:col-span-7 md:grid-cols-12">
+        <LaceFrame className="grid gap-6 bg-[#1A140F] p-6 lg:col-span-7 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
             <div className="flex items-center gap-2 font-ui text-xs uppercase tracking-[0.15em] text-[#E7B764]">
               <CheckCircle2 className="h-4 w-4" />
@@ -364,7 +362,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
                 onChange={(e) => setSelectedArtId(e.target.value)}
                 className="w-full rounded border border-[#E7B764]/30 bg-[#14100D] px-3 py-2 font-book text-sm text-[#FAF2E3] focus:border-[#E7B764] focus:outline-none"
               >
-                <option value="arina">Арина Родионовна с золотым клубком</option>
+                <option value="arina">Арина Родионовна с клубком</option>
                 {AR_HEROES.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
@@ -374,15 +372,14 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
             </div>
 
             <div className="mt-2 flex flex-col gap-2">
-              <button
-                type="button"
+              <StitchButton
                 onClick={handleDownload}
                 disabled={!previewUrl || rendering}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#E7B764] px-4 py-3 font-ui text-sm font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C] disabled:opacity-50"
+                className="w-full py-3"
               >
                 <Download className="h-4 w-4" />
                 <span>Скачать открытку (PNG)</span>
-              </button>
+              </StitchButton>
 
               {canShareFile && (
                 <button
@@ -425,7 +422,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </LaceFrame>
       </div>
     </div>
   );

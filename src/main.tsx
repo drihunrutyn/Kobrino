@@ -18,6 +18,8 @@ import '@fontsource/golos-text/cyrillic-500.css';
 import '@fontsource/golos-text/latin-500.css';
 import '@fontsource/golos-text/cyrillic-600.css';
 import '@fontsource/golos-text/latin-600.css';
+import '@fontsource/ruslan-display/cyrillic-400.css';
+import '@fontsource/ruslan-display/latin-400.css';
 
 import {createRoot} from 'react-dom/client';
 import {registerSW} from 'virtual:pwa-register';

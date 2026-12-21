@@ -34,6 +34,7 @@ export interface SkazkotekaStory {
   soundDescription: string;
   image: string;
   artifactImage: string;
+  authenticPhoto: string;
   epigraph: string;
   wordIds: string[];
   paragraphs: string[];
@@ -77,19 +78,19 @@ export const MUSEUM_INFO = {
   title: 'Музей «Домик няни А. С. Пушкина»',
   projectTitle: 'Код Арины',
   subtitle: 'Цифровая среда музея в Кобрино',
-  usp: 'Единственная сохранившаяся подлинная изба Арины Родионовны',
+  usp: 'Единственный в мире музей, посвящённый памяти крепостной крестьянки.',
   address: 'Ленинградская область, Гатчинский муниципальный округ, д. Кобрино, д. 27',
   phone: '+7 (931) 310-31-33',
   phoneHref: 'tel:+79313103133',
   email: 'kobrino@lenoblmus.ru',
-  vk: 'https://vk.com/lenoblmus',
-  operator: 'Филиал ГБУК ЛО «Музейное агентство»',
-  hoursSummer: 'Вт–Вс: 10:00–17:00 (1 мая — 30 сентября), Пн — выходной',
-  hoursWinter: 'Вт–Вс: 9:00–16:00 (1 октября — 30 апреля), Пн — выходной',
-  hoursNote: 'В праздничные дни и для организованных групп расписание лучше уточнять по телефону.',
+  vk: 'https://vk.com/kobrino_museum',
+  operator: 'Филиал ГКУ «Музейное агентство Ленинградской области»',
+  hoursSummer: 'Май–октябрь: 10:00–19:00',
+  hoursWinter: 'Ноябрь–апрель: 10:00–17:00',
+  hoursNote: 'Точное расписание, выходные дни и запись на экскурсию уточняйте по телефону.',
   tickets: 'Билеты в кассе музея, есть льготные категории. Экскурсии — по предварительной записи.',
-  founded: 'Открыт 3 июля 1974 года благодаря местной учительнице Наталье Нырковой и сотруднице Всероссийского музея А. С. Пушкина Нине Грановской.',
-  izbaAge: 'Подлинная крестьянская изба конца XVIII века (около 1795 г.), подаренная Ганнибалами семье Арины Родионовны.',
+  founded: 'Открыт 3 июля 1974 года. Дом в начале 1950-х выкупила местная учительница Наталья Михайловна Ныркова; автор экспозиции — Нина Ивановна Грановская, старший научный сотрудник Всесоюзного музея А. С. Пушкина.',
+  izbaAge: 'Изба конца XVIII века, пожалованная семье Арины Родионовны Ганнибалами-Пушкиными в 1795 году. При реставрациях заменены полы, потолок и кровля; подлинными остаются нижние венцы сруба и балка-матица, к которой крепилась колыбель.',
   authenticRelic: 'По преданию, главная мемориальная реликвия музея — домотканая сумочка-торба, принадлежавшая самой Арине Родионовне.',
   credits: 'Концепция: АНО «Центр стратегического устойчивого развития территорий» · Дизайн и арт-дирекшн: Алексей Русин',
 };
@@ -263,7 +264,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     x: 30,
     y: 45,
     label: 'Старый дуб у крыльца',
-    sublabel: 'AR-квест · Кот и Белочка',
+    sublabel: 'Квест · Кот и Белочка',
     targetRoute: 'ar',
     targetItemId: 'kot',
     previewImage: './art/hero-kot-1280.webp',
@@ -275,7 +276,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     x: 81,
     y: 69,
     label: 'Колодец во дворе',
-    sublabel: 'AR-квест · Русалка и Лебедь',
+    sublabel: 'Квест · Русалка и Лебедь',
     targetRoute: 'ar',
     targetItemId: 'rusalka',
     previewImage: './art/hero-rusalka-1280.webp',
@@ -295,6 +296,7 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     soundDescription: 'Мерное жужжание деревянного колеса, шелест нечёсаного льна и тихий перелив струны.',
     image: './art/izba-warm-1280.webp',
     artifactImage: './art/vereteno-glow-1280.webp',
+    authenticPhoto: './museum/window-chest-rubel-1280.webp',
     epigraph: '«Что же ты, моя старушка, приумолкла у окна?»',
     wordIds: ['kudelya', 'vereteno', 'svetets'],
     paragraphs: [
@@ -315,6 +317,7 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     soundDescription: 'Глубокое гудение тяги в печи, мягкое потрескивание берёзовых углей и тихий скрип колыбели.',
     image: './art/cradle-stove-1280.webp',
     artifactImage: './art/cradle-stove-1280.webp',
+    authenticPhoto: './museum/stove-torba-cradle-1280.webp',
     epigraph: '«Выпьем, добрая подружка бедной юности моей…»',
     wordIds: ['zyba', 'svetets'],
     paragraphs: [
@@ -335,6 +338,7 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     soundDescription: 'Хруст льняной ткани, глухой перестук деревянного рубеля и тихий звон старинной лампады.',
     image: './art/red-corner-torba-1280.webp',
     artifactImage: './art/red-corner-torba-1280.webp',
+    authenticPhoto: './museum/red-corner-rushnik-1280.webp',
     epigraph: '«Там русский дух… там Русью пахнет!»',
     wordIds: ['torba', 'rushnik', 'rubel'],
     paragraphs: [
@@ -355,6 +359,7 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     soundDescription: 'Низкий гул северного ветра за стеклом, скрип мёрзлых ветвей дуба и тёплая нота свечи внутри.',
     image: './art/cat-window-1280.webp',
     artifactImage: './art/cat-window-1280.webp',
+    authenticPhoto: './museum/izba-windows-cradle-1280.webp',
     epigraph: '«То, как зверь, она завоет, то заплачет, как дитя…»',
     wordIds: ['mgla', 'lukomorye'],
     paragraphs: [
@@ -417,18 +422,18 @@ export const LAB_VERSES: LabVerseChallenge[] = [
   },
   {
     id: 'saltan',
-    title: 'Нить за прялкой',
-    sourcePoem: 'Из народных зачинов и «Сказки о царе Салтане»',
-    beforeBlank: 'В тёмной светёлке девица пряла мягкую',
-    afterBlank: 'при огне светца…',
-    correctWord: 'куделю',
+    title: 'Зачин «Салтана»: глагол прядения',
+    sourcePoem: '«Сказка о царе Салтане» (1831)',
+    beforeBlank: 'Три девицы под окном',
+    afterBlank: 'поздно вечерком…',
+    correctWord: 'пряли',
     options: [
-      {word: 'рогожу', note: 'Рогожа — это уже грубая плетёная ткань из мочала, её не прядут на тонком веретене.', isCorrect: false},
-      {word: 'куделю', note: 'Точно! Куделя — вычесанный пучок льна или шерсти, из которого вытягивают нить.', isCorrect: true},
-      {word: 'паклю', note: 'Пакля — грубое короткое волокно, которым конопатили брёвна избы, а не ткали тонкое полотно.', isCorrect: false},
+      {word: 'сидели', note: 'Слишком покойно: исчезает работа рук, из которой рождалась нить сказки.', isCorrect: false},
+      {word: 'пряли', note: 'Верно! Зачин «Салтана» начинается с прядения — сюжета, записанного со слов Арины Родионовны.', isCorrect: true},
+      {word: 'гадали', note: 'Гадания — святочный сюжет, а здесь вечерняя работа: куделя, веретено, нить.', isCorrect: false},
     ],
     dialectWordId: 'kudelya',
-    etymology: 'В одном слове «куделя» — вся технология крестьянского дома, из которой выросло слово «рукоделие» и образ жизненной нити.',
+    etymology: 'Пряли — значит скручивали нить из кудели на веретене. Мерный ритм этой работы слышен в четырёхстопном хорее сказки.',
     linkedPainting: './art/vereteno-glow-1280.webp',
   },
 ];

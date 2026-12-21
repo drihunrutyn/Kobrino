@@ -15,6 +15,7 @@ import {
 } from '../data/museumData';
 import {JourneyState} from '../lib/journeyState';
 import {ArtImage} from './ArtImage';
+import {OrnamentDivider} from './ornaments';
 import {track} from '../lib/analytics';
 
 const KIOSK_IDLE_MS = 60_000;
@@ -228,8 +229,8 @@ export const LabView: React.FC<LabViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8B6234]/25 pb-4">
         <div className="flex items-center gap-3">
           <span className="h-px w-8 bg-[#8B6234]/50" />
-          <span className="font-ui text-xs font-medium uppercase tracking-[0.22em] text-[#7A4B26]">
-            ♦♦♦ Лаборатория слова ♦♦♦
+          <span className="font-ritual text-xs font-medium text-[#7A4B26]">
+            Лаборатория слова
           </span>
           <span className="h-px w-8 bg-[#8B6234]/50" />
         </div>
@@ -307,8 +308,8 @@ export const LabView: React.FC<LabViewProps> = ({
                   className={`rounded-lg border px-4 py-3 text-center font-poem text-2xl transition-all ${
                     selected
                       ? opt.isCorrect
-                        ? 'border-[#9C422B] bg-[#9C422B] text-[#FAF3E8] shadow-md'
-                        : 'border-[#3D2E22] bg-[#3D2E22] text-[#EFE5D2]'
+                        ? 'shimmer-done border-[#9C422B] bg-[#9C422B] text-[#FAF3E8] shadow-md'
+                        : 'shake-soft border-[#3D2E22] bg-[#3D2E22] text-[#EFE5D2]'
                       : 'border-[#8B6234]/40 bg-[#FAF4E8]/75 text-[#211912] hover:border-[#9C422B] hover:bg-[#FAF4E8]'
                   }`}
                 >
@@ -323,8 +324,8 @@ export const LabView: React.FC<LabViewProps> = ({
             <div
               className={`rounded-lg border p-4 ${
                 chosenOption.isCorrect
-                  ? 'border-[#9C422B]/40 bg-[#9C422B]/8 text-[#2D1A13]'
-                  : 'border-[#8B6234]/35 bg-[#E7DAC3]/70 text-[#33271D]'
+                  ? 'shimmer-done border-[#9C422B]/40 bg-[#9C422B]/8 text-[#2D1A13]'
+                  : 'shake-soft border-[#8B6234]/35 bg-[#E7DAC3]/70 text-[#33271D]'
               }`}
             >
               <p className="font-book text-sm font-medium leading-relaxed">{chosenOption.note}</p>
@@ -417,11 +418,11 @@ export const LabView: React.FC<LabViewProps> = ({
       {/* Шапка модуля */}
       <div className="flex flex-col gap-4 border-b border-[#E7B764]/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-ui text-xs uppercase tracking-[0.2em] text-[#E7B764]">
+          <p className="font-ritual text-[11px] text-[#E7B764]">
             Модуль II · Понимание речи
           </p>
-          <h1 className="font-display text-3xl text-[#FAF2E3] sm:text-4xl">
-            Лаборатория слова и Ономастикон
+          <h1 className="font-folk text-3xl text-[#FAF2E3] sm:text-4xl">
+            Лаборатория слова
           </h1>
           <p className="mt-1 font-book text-sm text-[#D8CBB6]">
             Сравните народные слова с книжными синонимами и соберите собственный словарь кобринской
@@ -476,14 +477,16 @@ export const LabView: React.FC<LabViewProps> = ({
               onClick={() => onNavigate('ar')}
               className="inline-flex items-center gap-2 rounded bg-[#E7B764] px-4 py-2 font-ui text-xs font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C]"
             >
-              <span>Выйти во двор к AR-героям</span>
+              <span>Выйти во двор к героям</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </>
       ) : (
-        /* Полный фольклорный словарь-ономастикон (отсылка к Black Book) */
-        <div className="grid gap-4 md:grid-cols-2">
+        /* Полный фольклорный словарь старинных слов */
+        <>
+          <OrnamentDivider label="Словарь" />
+          <div className="grid gap-4 md:grid-cols-2">
           {ONOMASTICON_WORDS.map((word) => {
             const collected = state.collectedWords.includes(word.id);
             return (
@@ -519,7 +522,8 @@ export const LabView: React.FC<LabViewProps> = ({
               </div>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

@@ -2,42 +2,209 @@
 
 @layer base {
   :root {
-    --izba-void: #14100d;
-    --izba-timber: #1d1611;
-    --izba-chest: #281e17;
-    --izba-pine: #192920;
+    /* Палитра «Свет клубка» (тема по умолчанию: свеча) */
+    --izba-night: #1b130c;
+    --izba-void: #1b130c;
+    --izba-timber: #2a1d12;
+    --izba-lit: #3a2a19;
+    --izba-rim: #4a3620;
+    --izba-chest: #3a2a19;
+    --izba-pine: #1d3126;
+
+    --glow-core: #ffd98a;
+    --candle: #ffbf69;
     --thread-gold: #e7b764;
     --thread-amber: #f3d28c;
     --hearth-ember: #c44a2d;
-    --parchment-sheet: #efe5d2;
+    --ember: #c44a2d;
+
+    --linen: #f1e6d0;
+    --parchment-sheet: #f1e6d0;
     --parchment-edge: #dfd0b4;
     --ink-dark: #211912;
     --ink-cream: #ede2cf;
-    --ink-muted: #b3a48d;
+    --ink-muted: #c2b39b;
 
+    /* Семантические токены темы */
+    --bg-page: var(--izba-night);
+    --bg-panel: var(--izba-timber);
+    --bg-panel-lit: var(--izba-lit);
+    --bg-inset: #16100a;
+    --border-rim: rgba(231, 183, 100, 0.28);
+    --ink-title: #faf2e3;
+    --ink-body: #ede2cf;
+    --ink-accent: #f3d28c;
+
+    /* Атмосфера и motion */
+    --glow-strength: 1;
+    --grain-opacity: 0.045;
+    --thread-density: 1;
+    --particles-count: 10;
+    --ease-thread: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    /* Типографика */
     --font-display: 'Oranienbaum', 'Cormorant Infant', Georgia, serif;
     --font-poem: 'Cormorant Infant', Georgia, serif;
     --font-book: 'Literata', Georgia, serif;
     --font-ui: 'Golos Text', system-ui, -apple-system, sans-serif;
+    --font-folk: 'ZarubkaType', 'Oranienbaum', Georgia, serif;
+    --font-ritual: 'TD Teremok', 'Ruslan Display', 'Oranienbaum', Georgia, serif;
+  }
+
+  /* Светлая пергаментная тема «День» */
+  :root[data-theme='day'] {
+    --bg-page: #f1e6d0;
+    --bg-panel: #fbf5e8;
+    --bg-panel-lit: #f4ead6;
+    --bg-inset: #e7d9bf;
+    --border-rim: rgba(138, 91, 20, 0.35);
+    --ink-title: #211912;
+    --ink-body: #2c2117;
+    --ink-muted: #5b4732;
+    --ink-accent: #7f510f;
+    --thread-gold: #8a5b14;
+    --thread-amber: #754b0c;
+    --izba-rim: #c4ab82;
+    --ink-cream: #211912;
+    color-scheme: light;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--izba-void);
-    color: var(--ink-cream);
+    background-color: var(--bg-page);
+    color: var(--ink-body);
     font-family: var(--font-book);
+    scrollbar-width: thin;
+    scrollbar-color: var(--izba-rim) var(--bg-page);
   }
 
   body {
     min-height: 100vh;
     overflow-x: hidden;
-    background-color: var(--izba-void);
+    background-color: var(--bg-page);
+    color: var(--ink-body);
     background-image:
-      radial-gradient(ellipse 75% 45% at 50% 0%, rgba(231, 183, 100, 0.08) 0%, transparent 70%),
-      radial-gradient(ellipse 60% 50% at 85% 85%, rgba(196, 74, 45, 0.07) 0%, transparent 65%);
+      radial-gradient(
+        ellipse 62% 52% at 50% 24%,
+        rgba(255, 205, 120, calc(0.14 * var(--glow-strength))) 0%,
+        rgba(255, 191, 105, calc(0.05 * var(--glow-strength))) 42%,
+        transparent 74%
+      ),
+      radial-gradient(ellipse 80% 70% at 50% 50%, transparent 45%, rgba(16, 10, 5, 0.6) 100%);
+    transition: background-color 0.35s var(--ease-thread), color 0.35s var(--ease-thread);
+  }
+
+  :root[data-theme='day'] body {
+    background-image:
+      radial-gradient(ellipse 75% 55% at 50% 18%, rgba(255, 250, 238, 0.85) 0%, transparent 72%),
+      radial-gradient(ellipse 90% 80% at 50% 90%, rgba(196, 162, 108, 0.16) 0%, transparent 70%);
   }
 }
 
+/* Адаптация служебных оттенков в светлой теме «День» для контраста ≥ 4.5 */
+:root[data-theme='day'] header {
+  background-color: rgba(241, 230, 208, 0.94) !important;
+  border-color: rgba(138, 91, 20, 0.28) !important;
+}
+
+:root[data-theme='day'] footer {
+  background-color: #e6d7bb !important;
+  border-color: rgba(138, 91, 20, 0.28) !important;
+}
+
+:root[data-theme='day'] .text-\[\#FAF2E3\],
+:root[data-theme='day'] .text-\[\#EDE2CF\] {
+  color: #211912 !important;
+}
+
+:root[data-theme='day'] .text-\[\#D8CBB6\],
+:root[data-theme='day'] .text-\[\#B3A48D\],
+:root[data-theme='day'] .text-\[\#9D8E78\],
+:root[data-theme='day'] .text-\[\#8A7C66\] {
+  color: #54412e !important;
+}
+
+:root[data-theme='day'] .text-\[\#E7B764\],
+:root[data-theme='day'] .text-\[\#F3D28C\] {
+  color: #7d4f0e !important;
+}
+
+:root[data-theme='day'] .bg-\[\#14100D\],
+:root[data-theme='day'] .bg-\[\#14100D\]\/85,
+:root[data-theme='day'] .bg-\[\#14100D\]\/80,
+:root[data-theme='day'] .bg-\[\#14100D\]\/70,
+:root[data-theme='day'] .bg-\[\#110D0B\] {
+  background-color: #efe2c8 !important;
+}
+
+:root[data-theme='day'] .bg-\[\#19130F\],
+:root[data-theme='day'] .bg-\[\#1A130F\],
+:root[data-theme='day'] .bg-\[\#1A140F\],
+:root[data-theme='day'] .bg-\[\#1B140F\],
+:root[data-theme='day'] .bg-\[\#1B140F\]\/90,
+:root[data-theme='day'] .bg-\[\#1C1510\],
+:root[data-theme='day'] .bg-\[\#1D1611\]\/90,
+:root[data-theme='day'] .bg-\[\#18120E\],
+:root[data-theme='day'] .bg-\[\#18120E\]\/85,
+:root[data-theme='day'] .bg-\[\#18120E\]\/95,
+:root[data-theme='day'] .bg-\[\#18120D\]\/90,
+:root[data-theme='day'] .bg-\[\#16120F\],
+:root[data-theme='day'] .bg-\[\#17120E\],
+:root[data-theme='day'] .bg-\[\#17120E\]\/80,
+:root[data-theme='day'] .bg-\[\#17120E\]\/90,
+:root[data-theme='day'] .bg-\[\#1E1712\],
+:root[data-theme='day'] .bg-\[\#221912\],
+:root[data-theme='day'] .bg-\[\#241B14\],
+:root[data-theme='day'] .bg-\[\#241A13\] {
+  background-color: #faf3e4 !important;
+}
+
+:root[data-theme='day'] .bg-\[\#E7B764\] {
+  background-color: #8a5b14 !important;
+  color: #fffaf0 !important;
+}
+
+:root[data-theme='day'] .izba-frame {
+  border-color: rgba(138, 91, 20, 0.34);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 238, 0.7),
+    0 12px 30px rgba(84, 58, 28, 0.14);
+}
+
+:root[data-theme='day'] .izba-bg-layer {
+  opacity: 0.05 !important;
+}
+
+:root[data-theme='day'] .izba-bg-scrim {
+  background: linear-gradient(to bottom, rgba(241, 230, 208, 0.85), rgba(241, 230, 208, 0.96)) !important;
+}
+
+/* Ярлыки на тёмных картинах остаются читаемыми и в светлой теме «День» */
+:root[data-theme='day'] .beacon-label {
+  background-color: rgba(249, 241, 224, 0.94) !important;
+  color: #211912 !important;
+  border: 1px solid rgba(138, 91, 20, 0.45);
+}
+
+:root[data-theme='day'] .bg-\[\#14100D\]\/90 {
+  background-color: rgba(249, 241, 224, 0.94) !important;
+}
+
+:root[data-theme='day'] .bg-\[\#14100D\]\/88 {
+  background-color: rgba(27, 19, 12, 0.88) !important;
+  color: #faf2e3 !important;
+}
+
+:root[data-theme='day'] .bg-\[\#14100D\]\/88 .text-\[\#FAF2E3\],
+:root[data-theme='day'] .bg-\[\#14100D\]\/88 .text-\[\#E7B764\] {
+  color: #faf2e3 !important;
+}
+
+:root[data-theme='day'] .font-folk {
+  letter-spacing: 0.01em;
+}
+
+/* Типографические утилиты */
 .font-display {
   font-family: var(--font-display);
 }
@@ -54,9 +221,19 @@
   font-family: var(--font-ui);
 }
 
+.font-folk {
+  font-family: var(--font-folk);
+}
+
+.font-ritual {
+  font-family: var(--font-ritual);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
 /* Буквица в духе русской старопечатной книги */
 .dropcap::first-letter {
-  font-family: var(--font-display);
+  font-family: var(--font-folk);
   float: left;
   font-size: 3.35rem;
   line-height: 0.86;
@@ -66,7 +243,7 @@
 }
 
 .dropcap-ink::first-letter {
-  font-family: var(--font-display);
+  font-family: var(--font-folk);
   float: left;
   font-size: 3.35rem;
   line-height: 0.86;
@@ -75,25 +252,68 @@
   color: var(--hearth-ember);
 }
 
-/* Тонкая книжно-резная рамка без лишнего шума */
+/* Тёплая резная рамка избы с rim-light от клубка */
 .izba-frame {
-  border: 1px solid rgba(231, 183, 100, 0.22);
+  border: 1px solid var(--border-rim);
   box-shadow:
-    inset 0 0 0 1px rgba(20, 16, 13, 0.65),
-    0 20px 50px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 0 rgba(255, 217, 138, 0.12),
+    inset 0 0 0 1px rgba(27, 19, 12, 0.55),
+    0 18px 46px rgba(0, 0, 0, 0.45);
 }
 
 .parchment-frame {
   background-color: var(--parchment-sheet);
   background-image:
-    radial-gradient(circle at 20% 20%, rgba(255, 251, 240, 0.55), transparent 60%),
+    radial-gradient(circle at 20% 20%, rgba(255, 251, 240, 0.65), transparent 60%),
     radial-gradient(circle at 85% 80%, rgba(212, 188, 147, 0.35), transparent 65%);
   color: var(--ink-dark);
   border: 1px solid rgba(139, 98, 52, 0.42);
   box-shadow:
     inset 0 0 0 4px var(--parchment-sheet),
     inset 0 0 0 5px rgba(139, 98, 52, 0.25),
-    0 24px 60px rgba(0, 0, 0, 0.62);
+    0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+/* Плёночное зерно (SVG feTurbulence data-URI) */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: calc(var(--grain-opacity) * 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+/* Эмбер-искры от клубка (≤16 CSS-частиц) */
+@keyframes emberRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--ex, 16px), -180px, 0) scale(0.25);
+    opacity: 0;
+  }
+}
+
+.ember-spark {
+  position: fixed;
+  bottom: 8%;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--glow-core) 0%, var(--candle) 60%, transparent 100%);
+  box-shadow: 0 0 8px var(--glow-core);
+  pointer-events: none;
+  z-index: 6;
+  animation: emberRise var(--ed, 7s) var(--ease-thread) var(--edel, 0s) infinite;
+  will-change: transform, opacity;
 }
 
 /* Живое мерцание точки-маячка в избе */
@@ -103,7 +323,11 @@
     transform: scale(1);
     opacity: 0.88;
   }
-  50% {
+  40% {
+    transform: scale(1.08);
+    opacity: 0.96;
+  }
+  55% {
     transform: scale(1.16);
     opacity: 1;
   }
@@ -113,11 +337,72 @@
   0%,
   100% {
     transform: scale(1);
-    opacity: 0.45;
+    opacity: 0.48;
   }
   50% {
-    transform: scale(1.65);
+    transform: scale(1.62);
     opacity: 0;
+  }
+}
+
+@keyframes constellationDraw {
+  from {
+    stroke-dashoffset: var(--len, 60);
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes nodeIgnite {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes gentleTwinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes threadShimmer {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.32);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@keyframes softShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
   }
 }
 
@@ -129,30 +414,128 @@
   animation: threadHalo 3.2s ease-out infinite;
 }
 
+.shimmer-done {
+  animation: threadShimmer 1.8s var(--ease-thread) 1;
+}
+
+.shake-soft {
+  animation: softShake 0.36s var(--ease-thread) 1;
+}
+
+/* Проявление вышивки при скролле */
+.reveal-stitch {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.65s var(--ease-thread), transform 0.65s var(--ease-thread);
+}
+
+.reveal-stitch.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Созвездие героя */
+.constellation-svg line {
+  stroke-dasharray: var(--len, 60);
+  stroke-dashoffset: 0;
+  transition: stroke-opacity 0.35s var(--ease-thread);
+}
+
+.constellation-svg.is-spinning line {
+  animation: constellationDraw 1.2s var(--ease-thread) var(--d, 0s) backwards;
+}
+
+.constellation-svg.is-spinning circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodeIgnite 0.7s var(--ease-thread) var(--nd, 0s) backwards;
+}
+
+.constellation-svg:hover circle {
+  animation: gentleTwinkle 1.6s ease-in-out var(--nd, 0s) infinite;
+}
+
+/* Кнопка с пунктирной строчкой */
+.stitch-btn-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  transition: stroke-dashoffset 0.55s var(--ease-thread);
+}
+
+.stitch-btn:hover .stitch-btn-line,
+.stitch-btn:focus-visible .stitch-btn-line {
+  stroke-dashoffset: 0;
+}
+
+/* Морозная виньетка для сказа «Зимнее окно» */
+.frost-vignette {
+  box-shadow: inset 0 0 60px rgba(176, 214, 240, 0.24), inset 0 0 18px rgba(220, 238, 255, 0.16);
+}
+
+/* Отключение всех анимаций при prefers-reduced-motion или data-motion="off" */
+:root[data-motion='off'] .beacon-core,
+:root[data-motion='off'] .beacon-ring,
+:root[data-motion='off'] .ember-spark,
+:root[data-motion='off'] .constellation-svg line,
+:root[data-motion='off'] .constellation-svg circle,
+:root[data-motion='off'] .shimmer-done,
+:root[data-motion='off'] .shake-soft {
+  animation: none !important;
+}
+
+:root[data-motion='off'] .reveal-stitch {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+:root[data-motion='off'] .ember-spark {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .beacon-core,
-  .beacon-ring {
-    animation: none;
+  .beacon-ring,
+  .ember-spark,
+  .constellation-svg line,
+  .constellation-svg circle,
+  .shimmer-done,
+  .shake-soft {
+    animation: none !important;
+  }
+
+  .reveal-stitch {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .ember-spark {
+    display: none !important;
+  }
+
+  .stitch-btn-line {
+    transition: none !important;
   }
 }
 
-/* Деликатный скролл */
+/* Стилизованные скроллбары в палитре проекта */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #14100d;
+  background: var(--bg-page);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3a2d22;
+  background: var(--izba-rim);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #5a4431;
+  background: var(--thread-gold);
 }
 
 .no-scrollbar {
@@ -163,4 +546,3 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   AR_HEROES,
   LAB_VERSES,
+  MUSEUM_INFO,
   ONOMASTICON_WORDS,
   SKAZKOTEKA_ITEMS,
 } from '../src/data/museumData.ts';
@@ -25,6 +26,7 @@ test('All story wordIds and lab dialectWordIds resolve to ONOMASTICON_WORDS', ()
       assert.ok(validWordIds.has(id), `Story ${story.id} references unknown wordId "${id}"`);
     }
     assert.equal(story.durationLabel, 'Звуковая петля · 45 с');
+    assert.ok(story.authenticPhoto.endsWith('-1280.webp'));
   }
 
   for (const verse of LAB_VERSES) {
@@ -35,11 +37,18 @@ test('All story wordIds and lab dialectWordIds resolve to ONOMASTICON_WORDS', ()
   }
 });
 
-test('LAB_VERSES uses saltan id instead of kudelya collision and has unique hero ids', () => {
+test('LAB_VERSES uses saltan id with authentic opening line and unique hero ids', () => {
   const verseIds = new Set(LAB_VERSES.map((v) => v.id));
   assert.equal(verseIds.size, LAB_VERSES.length);
   assert.ok(verseIds.has('saltan'));
   assert.ok(!verseIds.has('kudelya'));
+
+  const saltan = LAB_VERSES.find((v) => v.id === 'saltan');
+  assert.equal(saltan?.beforeBlank, 'Три девицы под окном');
+  assert.equal(saltan?.correctWord, 'пряли');
+
+  assert.ok(MUSEUM_INFO.usp.includes('крепостной'));
+  assert.ok(MUSEUM_INFO.founded.includes('Всесоюзного'));
 
   const heroIds = new Set(AR_HEROES.map((h) => h.id));
   assert.equal(heroIds.size, AR_HEROES.length);

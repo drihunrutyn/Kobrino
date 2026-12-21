@@ -10,13 +10,16 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/journeyState.test.ts tests/highlight.test.ts tests/museumData.test.ts tests/links.test.ts tests/analytics.test.ts",
-    "optimize:images": "node scripts/optimize-images.mjs"
+    "optimize:images": "node scripts/optimize-images.mjs",
+    "build:fonts": "node scripts/build-fonts.mjs",
+    "build:constellations": "node scripts/build-constellations.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-infant": "^5.3.1",
     "@fontsource/golos-text": "^5.3.1",
     "@fontsource/literata": "^5.3.1",
     "@fontsource/oranienbaum": "^5.3.1",
+    "@fontsource/ruslan-display": "^5.3.1",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1"
@@ -32,7 +35,9 @@
     "esbuild": "^0.28.0",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
+    "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.3",
+    "ttf2woff2": "^8.0.1",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",

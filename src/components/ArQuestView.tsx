@@ -11,7 +11,18 @@ import {
 import {AR_HEROES, ArHero, RouteId} from '../data/museumData';
 import {JourneyState} from '../lib/journeyState';
 import {ArtImage} from './ArtImage';
+import {HeroConstellation} from './HeroConstellation';
+import {OrnamentDivider} from './ornaments';
 import {track} from '../lib/analytics';
+
+const HERO_AUTHENTIC_PHOTO: Record<string, string> = {
+  kot: './museum/izba-windows-cradle-1280.webp',
+  swan: './museum/shelf-pottery-window-1280.webp',
+  rusalka: './museum/red-corner-rushnik-1280.webp',
+  goldfish: './museum/window-chest-rubel-1280.webp',
+  bogatyr: './museum/stove-sarafan-1280.webp',
+  squirrel: './museum/stove-torba-cradle-1280.webp',
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -37,6 +48,7 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
 
   const [activeHero, setActiveHero] = useState<ArHero>(startHero);
   const [arMode, setArMode] = useState<'scene' | 'camera'>('scene');
+  const [mediaView, setMediaView] = useState<'oil' | 'thread' | 'photo'>('oil');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [selectedRiddleIdx, setSelectedRiddleIdx] = useState<number | null>(null);
   const [wrongAttempt, setWrongAttempt] = useState(false);
@@ -166,10 +178,10 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
       {/* Шапка */}
       <div className="flex flex-col gap-3 border-b border-[#E7B764]/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-ui text-xs uppercase tracking-[0.2em] text-[#E7B764]">
+          <p className="font-ritual text-[11px] text-[#E7B764]">
             Модуль III · Сказочные образы во дворе
           </p>
-          <h1 className="font-display text-3xl text-[#FAF2E3] sm:text-4xl">
+          <h1 className="font-folk text-3xl text-[#FAF2E3] sm:text-4xl">
             Квест с камерой: герои Лукоморья
           </h1>
           <p className="mt-1 font-book text-sm text-[#D8CBB6]">
@@ -271,6 +283,42 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
             </div>
           )}
 
+          {/* Переключатель Масло / Нить / Подлинное фото */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7B764]/10 bg-[#17120E] px-4 py-2">
+            <div className="inline-flex rounded-md border border-[#E7B764]/20 bg-[#14100D] p-0.5 font-ui text-[11px]">
+              {(
+                [
+                  {id: 'oil', label: 'Масло'},
+                  {id: 'thread', label: 'Нить'},
+                  {id: 'photo', label: 'Подлинное фото'},
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setMediaView(tab.id);
+                    if (tab.id === 'photo') {
+                      track('authentic_photo_view', {heroId: activeHero.id});
+                    }
+                  }}
+                  className={`rounded px-2.5 py-1 transition-colors ${
+                    mediaView === tab.id
+                      ? 'bg-[#E7B764] font-medium text-[#14100D]'
+                      : 'text-[#D8CBB6] hover:text-[#FAF2E3]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            {mediaView === 'photo' && (
+              <span className="font-ui text-[10px] text-[#B3A48D]">
+                Подлинный интерьер музея
+              </span>
+            )}
+          </div>
+
           {/* Зона наложения образа */}
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#121B16]">
             {arMode === 'camera' ? (
@@ -292,7 +340,7 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14100D] via-[#14100D]/20 to-transparent" />
 
-            {/* Проступающий живописный портрет героя */}
+            {/* Проступающий портрет / созвездие нитей / подлинное фото */}
             <div className="absolute inset-0 flex items-center justify-center p-6">
               <div
                 style={
@@ -302,18 +350,34 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
                 }
                 className={`relative w-64 overflow-hidden rounded-t-full rounded-b-xl border-2 transition-all duration-300 sm:w-72 ${
                   isUnlocked
-                    ? 'border-[#E7B764] shadow-[0_0_50px_rgba(231,183,100,0.38)]'
+                    ? 'shimmer-done border-[#E7B764] shadow-[0_0_50px_rgba(231,183,100,0.38)]'
                     : 'border-[#E7B764]/65 shadow-[0_0_32px_rgba(231,183,100,0.2)]'
                 }`}
               >
-                <ArtImage
-                  src={activeHero.image}
-                  alt={activeHero.name}
-                  sizes="300px"
-                  className={`aspect-[3/4] w-full object-cover transition-all duration-700 ${
-                    isUnlocked ? 'opacity-100' : 'opacity-90'
-                  }`}
-                />
+                {mediaView === 'thread' ? (
+                  <HeroConstellation
+                    heroId={activeHero.id}
+                    heroName={activeHero.name}
+                    unlocked={isUnlocked}
+                  />
+                ) : (
+                  <ArtImage
+                    src={
+                      mediaView === 'photo'
+                        ? HERO_AUTHENTIC_PHOTO[activeHero.id] || './museum/izba-windows-cradle-1280.webp'
+                        : activeHero.image
+                    }
+                    alt={
+                      mediaView === 'photo'
+                        ? `Подлинная экспозиция музея рядом с образом «${activeHero.name}»`
+                        : activeHero.name
+                    }
+                    sizes="300px"
+                    className={`aspect-[3/4] w-full object-cover transition-all duration-700 ${
+                      isUnlocked ? 'opacity-100' : 'opacity-90'
+                    }`}
+                  />
+                )}
                 <div className="bg-[#14100D]/88 px-4 py-3 text-center backdrop-blur-sm">
                   <div className="font-display text-2xl text-[#FAF2E3]">{activeHero.name}</div>
                   <div className="font-ui text-[11px] uppercase tracking-[0.16em] text-[#E7B764]">
@@ -357,9 +421,9 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
                       onClick={() => handleAnswerRiddle(idx)}
                       className={`w-full rounded-lg border px-4 py-3 text-left font-book text-sm leading-snug transition-all ${
                         (isUnlocked && right) || (chosen && right)
-                          ? 'border-[#E7B764] bg-[#192920] text-[#FAF2E3]'
+                          ? 'shimmer-done border-[#E7B764] bg-[#192920] text-[#FAF2E3]'
                           : chosen && !right
-                            ? 'border-[#C44A2D] bg-[#C44A2D]/18 text-[#F3D28C]'
+                            ? 'shake-soft border-[#C44A2D] bg-[#C44A2D]/18 text-[#F3D28C]'
                             : 'border-[#E7B764]/20 bg-[#14100D]/70 text-[#EDE2CF] hover:border-[#E7B764]/55'
                       }`}
                     >
@@ -377,7 +441,7 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
             </div>
 
             {isUnlocked && (
-              <div className="rounded-lg border border-[#E7B764]/35 bg-[#192920]/70 p-4">
+              <div className="shimmer-done rounded-lg border border-[#E7B764]/35 bg-[#192920]/70 p-4">
                 <div className="flex items-center gap-1.5 font-ui text-xs uppercase tracking-[0.14em] text-[#E7B764]">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Образ открыт · Связь с Кобрино</span>
@@ -388,6 +452,8 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
               </div>
             )}
           </div>
+
+          <OrnamentDivider />
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E7B764]/15 bg-[#19130F] px-5 py-4">
             <span className="font-ui text-xs text-[#D8CBB6]">
