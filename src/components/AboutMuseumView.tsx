@@ -1,8 +1,19 @@
 import React, {useState} from 'react';
-import {MapPin, Clock, QrCode, ExternalLink, Copy, Check} from 'lucide-react';
+import {
+  MapPin,
+  Clock,
+  QrCode,
+  ExternalLink,
+  Copy,
+  Check,
+  Phone,
+  Mail,
+  Ticket,
+  Navigation,
+  Code2,
+} from 'lucide-react';
 import {MUSEUM_INFO, RouteId} from '../data/museumData';
 import {SacredLogo} from './SacredLogo';
-import {ArchiveDownloadButton} from './ArchiveDownloadButton';
 
 interface AboutMuseumViewProps {
   onNavigate: (route: RouteId, itemId?: string, tabletMode?: boolean) => void;
@@ -118,24 +129,64 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-col items-start gap-3 rounded-lg border border-[#E7B764]/20 bg-[#14100D] p-5 md:w-80">
+          <div className="flex shrink-0 flex-col items-start gap-3 rounded-lg border border-[#E7B764]/20 bg-[#14100D] p-5 md:w-88">
             <div className="flex items-center gap-3">
               <SacredLogo size={46} />
               <div>
                 <div className="font-display text-xl text-[#FAF2E3]">{MUSEUM_INFO.projectTitle}</div>
-                <div className="font-ui text-xs text-[#E7B764]">Цифровая лаборатория</div>
+                <div className="font-ui text-xs text-[#E7B764]">{MUSEUM_INFO.operator}</div>
               </div>
             </div>
-            <div className="space-y-2 border-t border-[#E7B764]/15 pt-3 font-ui text-xs text-[#D8CBB6]">
+            <div className="w-full space-y-2.5 border-t border-[#E7B764]/15 pt-3 font-ui text-xs text-[#D8CBB6]">
               <div className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E7B764]" />
                 <span>{MUSEUM_INFO.address}</span>
               </div>
               <div className="flex items-start gap-2">
                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E7B764]" />
-                <span>{MUSEUM_INFO.hoursWinter}</span>
+                <div className="space-y-1">
+                  <div>{MUSEUM_INFO.hoursSummer}</div>
+                  <div>{MUSEUM_INFO.hoursWinter}</div>
+                  <div className="text-[11px] text-[#B3A48D]">{MUSEUM_INFO.hoursNote}</div>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <Ticket className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E7B764]" />
+                <span>{MUSEUM_INFO.tickets}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#E7B764]" />
+                <a
+                  href={`mailto:${MUSEUM_INFO.email}`}
+                  className="text-[#EDE2CF] underline decoration-[#E7B764]/40 underline-offset-2 hover:text-[#F3D28C]"
+                >
+                  {MUSEUM_INFO.email}
+                </a>
+              </div>
+              <div className="flex items-center gap-2">
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#E7B764]" />
+                <a
+                  href={MUSEUM_INFO.vk}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-[#EDE2CF] underline decoration-[#E7B764]/40 underline-offset-2 hover:text-[#F3D28C]"
+                >
+                  Сообщество ВКонтакте
+                </a>
               </div>
             </div>
+            <a
+              href={MUSEUM_INFO.phoneHref}
+              className="mt-1 flex w-full flex-col items-center justify-center gap-0.5 rounded-md bg-[#E7B764] px-4 py-2.5 text-center font-ui text-[#14100D] transition-colors hover:bg-[#F3D28C]"
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                <Phone className="h-3.5 w-3.5 shrink-0" />
+                <span>Записаться на экскурсию</span>
+              </span>
+              <span className="whitespace-nowrap text-xs font-semibold tracking-wide">
+                {MUSEUM_INFO.phone}
+              </span>
+            </a>
             <p className="border-t border-[#E7B764]/10 pt-2.5 font-ui text-[11px] leading-relaxed text-[#B3A48D]">
               {MUSEUM_INFO.credits}
             </p>
@@ -143,7 +194,56 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
         </div>
       </section>
 
-      <ArchiveDownloadButton variant="card" />
+      {/* Как добраться */}
+      <section className="izba-frame rounded-xl bg-[#19130F] p-6 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-2xl space-y-2">
+            <p className="font-ui text-xs uppercase tracking-[0.18em] text-[#E7B764]">
+              Дорога в Кобрино
+            </p>
+            <h2 className="font-display text-3xl text-[#FAF2E3]">Как добраться</h2>
+            <p className="font-book text-sm leading-relaxed text-[#D8CBB6]">
+              Из Санкт-Петербурга удобно доехать электричкой с Балтийского вокзала до станции
+              «Суйда» или «Прибытково», либо до Гатчины и далее местным автобусом в сторону д.
+              Кобрино. На автомобиле — по Киевскому шоссе (Р-23) до поворота на Кобрино;
+              дорога от КАД занимает около часа.
+            </p>
+          </div>
+          <a
+            href="https://yandex.ru/maps/?text=%D0%9A%D0%BE%D0%B1%D1%80%D0%B8%D0%BD%D0%BE%20%D0%B4%D0%BE%D0%BC%D0%B8%D0%BA%20%D0%BD%D1%8F%D0%BD%D0%B8%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D0%B0"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-[#E7B764]/45 px-4 py-2.5 font-ui text-xs font-medium text-[#F3D28C] transition-colors hover:border-[#E7B764] hover:bg-[#E7B764]/10"
+          >
+            <Navigation className="h-3.5 w-3.5" />
+            <span>Открыть в Яндекс.Картах</span>
+          </a>
+        </div>
+      </section>
+
+      {/* Открытый код */}
+      <section className="rounded-xl border border-[#E7B764]/20 bg-[#18120E] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-ui text-xs uppercase tracking-[0.16em] text-[#E7B764]">
+              <Code2 className="h-4 w-4" />
+              <span>Открытый код</span>
+            </div>
+            <p className="font-book text-sm text-[#D8CBB6]">
+              Проект открыт: код, дизайн-система и инструкции лежат в репозитории.
+            </p>
+          </div>
+          <a
+            href="https://github.com/drihunrutyn/Kobrino"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-[#E7B764]/45 px-4 py-2 font-ui text-xs font-medium text-[#F3D28C] transition-colors hover:border-[#E7B764] hover:bg-[#E7B764]/10"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>Открыть репозиторий на GitHub</span>
+          </a>
+        </div>
+      </section>
 
       {/* Подлинные фотографии музея в Кобрино */}
       <section className="space-y-4">

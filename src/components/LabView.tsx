@@ -142,7 +142,7 @@ export const LabView: React.FC<LabViewProps> = ({
       {/* Главная поэтическая строка */}
       <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-center">
         <div className="space-y-6 lg:col-span-7">
-          <div className="font-ui text-xs uppercase tracking-[0.14em] text-[#7A6650]">
+          <div className="font-ui text-xs uppercase tracking-[0.14em] text-[#6E5B45]">
             {activeVerse.sourcePoem}
           </div>
 
@@ -331,7 +331,7 @@ export const LabView: React.FC<LabViewProps> = ({
                   <h3 className="font-display text-2xl text-[#FAF2E3]">{word.word}</h3>
                   <span
                     className={`font-ui text-[11px] ${
-                      collected ? 'text-[#E7B764]' : 'text-[#7F725F]'
+                      collected ? 'text-[#E7B764]' : 'text-[#8A7C66]'
                     }`}
                   >
                     {collected ? 'В вашем словаре' : word.partOfSpeech}

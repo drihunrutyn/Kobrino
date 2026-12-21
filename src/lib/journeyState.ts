@@ -40,6 +40,10 @@ export function createInitialState(): JourneyState {
   };
 }
 
+export function resetJourney(): JourneyState {
+  return createInitialState();
+}
+
 function uniqueStrings(input: unknown): string[] {
   if (!Array.isArray(input)) return [];
   const seen = new Set<string>();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kod-ariny-sacred-v5';
+const CACHE_NAME = 'kod-ariny-sacred-v6';
 const PRECACHE_URLS = [
   './',
   './manifest.webmanifest',
@@ -39,7 +39,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (isDevServerRequest(url)) return;
-  if (url.pathname.includes('/downloads/') || url.pathname.endsWith('.zip')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

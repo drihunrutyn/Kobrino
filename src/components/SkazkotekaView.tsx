@@ -16,6 +16,7 @@ import {
   SkazkotekaStory,
 } from '../data/museumData';
 import {izbaAudio} from '../lib/audioEngine';
+import {matchDialectForms} from '../lib/highlight';
 import {JourneyState} from '../lib/journeyState';
 
 interface SkazkotekaViewProps {
@@ -41,32 +42,23 @@ function renderHighlightedParagraph(
 
   if (words.length === 0) return text;
 
-  const stems: Array<{stem: string; word: DialectWord}> = [];
-  for (const w of words) {
-    const base = w.word.split(' ')[0].toLowerCase();
-    // берём корень 4-5 символов, чтобы ловить падежные формы (куделя -> кудели, веретено -> веретено)
-    const root = base.length > 5 ? base.slice(0, base.length - 1) : base.slice(0, 4);
-    stems.push({stem: root, word: w});
-  }
-
   const tokens = text.split(/(\s+|[.,;:!?«»—–()]+)/);
-  return tokens.map((tok, idx) => {
-    const clean = tok.toLowerCase();
-    const match = stems.find((s) => clean.length >= s.stem.length && clean.startsWith(s.stem));
-    if (!match) return <React.Fragment key={idx}>{tok}</React.Fragment>;
+  const matches = matchDialectForms(tokens, words);
+  return matches.map(({token: tok, word}, idx) => {
+    if (!word) return <React.Fragment key={idx}>{tok}</React.Fragment>;
 
-    const already = collectedWords.includes(match.word.id);
+    const already = collectedWords.includes(word.id);
     return (
       <button
         key={idx}
         type="button"
-        onClick={() => onSelectWord(match.word)}
+        onClick={() => onSelectWord(word)}
         className={`inline cursor-pointer border-b border-dotted px-0.5 transition-colors ${
           already
             ? 'border-[#E7B764]/80 text-[#F3D28C]'
             : 'border-[#E7B764] bg-[#E7B764]/12 text-[#F3D28C] hover:bg-[#E7B764]/25'
         }`}
-        title={`Узнать слово «${match.word.word}»`}
+        title={`Узнать слово «${word.word}»`}
       >
         {tok}
       </button>

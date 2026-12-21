@@ -35,12 +35,15 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-4">
             <p className="font-ui text-xs tracking-[0.22em] text-[#E7B764] uppercase">
-              Д. Кобрино · Изба 1795 года · Цифровая среда музея
+              Д. Кобрино · Изба конца XVIII века · Цифровая среда музея
             </p>
             <h1 className="font-display text-4xl leading-[1.04] tracking-tight text-[#FAF2E3] sm:text-5xl lg:text-[3.4rem]">
               Тёплая тишина избы, где{' '}
               <span className="font-poem italic text-[#E7B764]">сказка излучает свет</span>
             </h1>
+            <p className="font-ui text-xs uppercase tracking-[0.16em] text-[#E7B764]">
+              {MUSEUM_INFO.usp}
+            </p>
             <p className="dropcap font-book text-base leading-relaxed text-[#D8CBB6] sm:text-lg">
               Арина Родионовна не просто рассказывала истории — она сплетала русскую речь так же
               терпеливо, как крутила веретено в зимних сумерках. Слово и язык здесь — главные

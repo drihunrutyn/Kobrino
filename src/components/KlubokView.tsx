@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Download, Sparkles, CheckCircle2, ArrowRight} from 'lucide-react';
+import {Download, Sparkles, CheckCircle2, ArrowRight, RotateCcw} from 'lucide-react';
 import {
   AR_HEROES,
   LAB_VERSES,
@@ -14,6 +14,7 @@ interface KlubokViewProps {
   state: JourneyState;
   progress: ProgressSummary;
   onChangeVisitorName: (name: string) => void;
+  onResetJourney: () => void;
   onNavigate: (route: RouteId) => void;
 }
 
@@ -21,6 +22,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
   state,
   progress,
   onChangeVisitorName,
+  onResetJourney,
   onNavigate,
 }) => {
   const solvedList = LAB_VERSES.filter((v) => state.solvedVerses.includes(v.id));
@@ -82,6 +84,14 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
     link.href = previewUrl;
     link.download = 'kod-ariny-otkrytka-kobrino.png';
     link.click();
+  };
+
+  const handleReset = () => {
+    if (window.confirm('Стереть прогресс и начать новый клубок?')) {
+      onResetJourney();
+      setSelectedQuoteId(LAB_VERSES[0].id);
+      setSelectedArtId('arina');
+    }
   };
 
   return (
@@ -252,7 +262,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
                 onChange={(e) => onChangeVisitorName(e.target.value)}
                 placeholder="Например: Анна из Гатчины"
                 maxLength={48}
-                className="w-full rounded border border-[#E7B764]/30 bg-[#14100D] px-3 py-2 font-book text-sm text-[#FAF2E3] placeholder:text-[#7A6B58] focus:border-[#E7B764] focus:outline-none"
+                className="w-full rounded border border-[#E7B764]/30 bg-[#14100D] px-3 py-2 font-book text-sm text-[#FAF2E3] placeholder:text-[#8A7B64] focus:border-[#E7B764] focus:outline-none"
               />
             </div>
 
@@ -307,6 +317,15 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
             >
               <Download className="h-4 w-4" />
               <span>Скачать открытку (PNG)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E7B764]/30 px-4 py-2 font-ui text-xs text-[#D8CBB6] transition-colors hover:border-[#E7B764]/70 hover:text-[#FAF2E3]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Начать новый клубок</span>
             </button>
 
             <p className="font-ui text-[11px] leading-relaxed text-[#B3A48D]">

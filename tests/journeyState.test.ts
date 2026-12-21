@@ -6,6 +6,7 @@ import {
   createInitialState,
   markStoryHeard,
   normalizeState,
+  resetJourney,
   solveLabVerse,
   unlockArHero,
 } from '../src/lib/journeyState.ts';
@@ -66,3 +67,14 @@ test('computeProgress computes golden thread completion and klubokReady threshol
   assert.equal(p.percent, Math.round((3 / 14) * 100));
   assert.equal(p.klubokReady, true);
 });
+
+test('resetJourney returns a clean initial state', () => {
+  const fresh = resetJourney();
+  assert.deepEqual(fresh, createInitialState());
+  assert.equal(fresh.heardStories.length, 0);
+  assert.equal(fresh.solvedVerses.length, 0);
+  assert.equal(fresh.unlockedHeroes.length, 0);
+  assert.equal(fresh.collectedWords.length, 0);
+  assert.equal(fresh.visitorName, '');
+});
+
