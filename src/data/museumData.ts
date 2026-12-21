@@ -1,4 +1,4 @@
-export type RouteId = 'izba' | 'skazkoteka' | 'lab' | 'ar' | 'klubok' | 'about';
+export type RouteId = 'izba' | 'skazkoteka' | 'lab' | 'ar' | 'klubok' | 'about' | 'stats';
 
 export interface DialectWord {
   id: string;
@@ -207,7 +207,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'Сказкотека · Нить речи',
     targetRoute: 'skazkoteka',
     targetItemId: 'pryalka',
-    previewImage: './art/vereteno-glow.jpg',
+    previewImage: './art/vereteno-glow-1280.webp',
     quote: 'Споём, светик, как в старину пряли да присказки сказывали…',
   },
   {
@@ -219,7 +219,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'Лаборатория слова · Разбор строк',
     targetRoute: 'lab',
     targetItemId: 'storm',
-    previewImage: './art/izba-warm.jpg',
+    previewImage: './art/izba-warm-1280.webp',
     quote: 'Буря мглою небо кроет, вихри снежные крутя…',
   },
   {
@@ -231,7 +231,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'Сказкотека · Память вещи',
     targetRoute: 'skazkoteka',
     targetItemId: 'torba',
-    previewImage: './art/red-corner-torba.jpg',
+    previewImage: './art/red-corner-torba-1280.webp',
     quote: 'Домотканая торба, по преданию, принадлежала самой Арине.',
   },
   {
@@ -243,7 +243,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'Сказкотека · Очаг и колыбель',
     targetRoute: 'skazkoteka',
     targetItemId: 'cradle',
-    previewImage: './art/cradle-stove.jpg',
+    previewImage: './art/cradle-stove-1280.webp',
     quote: 'Наша ветхая лачужка и печальна и темна…',
   },
   {
@@ -254,7 +254,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     label: 'Сундук с клубком',
     sublabel: 'Клубок · Ваша нить маршрута',
     targetRoute: 'klubok',
-    previewImage: './art/klubok-thread.jpg',
+    previewImage: './art/klubok-thread-1280.webp',
     quote: 'Каждое найденное слово ложится золотой нитью в общий узор.',
   },
   {
@@ -266,7 +266,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'AR-квест · Кот и Белочка',
     targetRoute: 'ar',
     targetItemId: 'kot',
-    previewImage: './art/hero-kot.jpg',
+    previewImage: './art/hero-kot-1280.webp',
     quote: 'И днём и ночью кот учёный всё ходит по цепи кругом…',
   },
   {
@@ -278,7 +278,7 @@ export const IZBA_HOTSPOTS: IzbaHotspot[] = [
     sublabel: 'AR-квест · Русалка и Лебедь',
     targetRoute: 'ar',
     targetItemId: 'rusalka',
-    previewImage: './art/hero-rusalka.jpg',
+    previewImage: './art/hero-rusalka-1280.webp',
     quote: 'Там чудеса: там леший бродит, русалка на ветвях сидит…',
   },
 ];
@@ -293,8 +293,8 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     durationLabel: 'Звуковая петля · 45 с',
     soundMode: 'spindle',
     soundDescription: 'Мерное жужжание деревянного колеса, шелест нечёсаного льна и тихий перелив струны.',
-    image: './art/izba-warm.jpg',
-    artifactImage: './art/vereteno-glow.jpg',
+    image: './art/izba-warm-1280.webp',
+    artifactImage: './art/vereteno-glow-1280.webp',
     epigraph: '«Что же ты, моя старушка, приумолкла у окна?»',
     wordIds: ['kudelya', 'vereteno', 'svetets'],
     paragraphs: [
@@ -313,8 +313,8 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     durationLabel: 'Звуковая петля · 45 с',
     soundMode: 'hearth',
     soundDescription: 'Глубокое гудение тяги в печи, мягкое потрескивание берёзовых углей и тихий скрип колыбели.',
-    image: './art/cradle-stove.jpg',
-    artifactImage: './art/cradle-stove.jpg',
+    image: './art/cradle-stove-1280.webp',
+    artifactImage: './art/cradle-stove-1280.webp',
     epigraph: '«Выпьем, добрая подружка бедной юности моей…»',
     wordIds: ['zyba', 'svetets'],
     paragraphs: [
@@ -333,8 +333,8 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     durationLabel: 'Звуковая петля · 45 с',
     soundMode: 'cradle',
     soundDescription: 'Хруст льняной ткани, глухой перестук деревянного рубеля и тихий звон старинной лампады.',
-    image: './art/red-corner-torba.jpg',
-    artifactImage: './art/red-corner-torba.jpg',
+    image: './art/red-corner-torba-1280.webp',
+    artifactImage: './art/red-corner-torba-1280.webp',
     epigraph: '«Там русский дух… там Русью пахнет!»',
     wordIds: ['torba', 'rushnik', 'rubel'],
     paragraphs: [
@@ -353,8 +353,8 @@ export const SKAZKOTEKA_ITEMS: SkazkotekaStory[] = [
     durationLabel: 'Звуковая петля · 45 с',
     soundMode: 'blizzard',
     soundDescription: 'Низкий гул северного ветра за стеклом, скрип мёрзлых ветвей дуба и тёплая нота свечи внутри.',
-    image: './art/cat-window.jpg',
-    artifactImage: './art/cat-window.jpg',
+    image: './art/cat-window-1280.webp',
+    artifactImage: './art/cat-window-1280.webp',
     epigraph: '«То, как зверь, она завоет, то заплачет, как дитя…»',
     wordIds: ['mgla', 'lukomorye'],
     paragraphs: [
@@ -381,7 +381,7 @@ export const LAB_VERSES: LabVerseChallenge[] = [
     ],
     dialectWordId: 'mgla',
     etymology: 'Пушкин ищет слово не просто по смыслу, а по дыханию: в «мглою» есть и сумрак, и протяжный звук ветра.',
-    linkedPainting: './art/cat-window.jpg',
+    linkedPainting: './art/cat-window-1280.webp',
   },
   {
     id: 'lukomorye',
@@ -397,7 +397,7 @@ export const LAB_VERSES: LabVerseChallenge[] = [
     ],
     dialectWordId: 'zlataya',
     etymology: 'Соседство народного слова «лукоморье» и высокого «златая» создаёт неповторимую пушкинскую интонацию.',
-    linkedPainting: './art/yard-oak-well.jpg',
+    linkedPainting: './art/yard-oak-well-1280.webp',
   },
   {
     id: 'kashey',
@@ -413,7 +413,7 @@ export const LAB_VERSES: LabVerseChallenge[] = [
     ],
     dialectWordId: 'chahnut',
     etymology: 'Сказки Арины Родионовны научили Пушкина избегать вялых светских слов там, где русский язык даёт точный, почти осязаемый глагол.',
-    linkedPainting: './art/klubok-thread.jpg',
+    linkedPainting: './art/klubok-thread-1280.webp',
   },
   {
     id: 'saltan',
@@ -429,7 +429,7 @@ export const LAB_VERSES: LabVerseChallenge[] = [
     ],
     dialectWordId: 'kudelya',
     etymology: 'В одном слове «куделя» — вся технология крестьянского дома, из которой выросло слово «рукоделие» и образ жизненной нити.',
-    linkedPainting: './art/vereteno-glow.jpg',
+    linkedPainting: './art/vereteno-glow-1280.webp',
   },
 ];
 
@@ -441,8 +441,8 @@ export const AR_HEROES: ArHero[] = [
     tale: 'Пролог «У лукоморья…»',
     spotInMuseum: 'Под старым дубом у крыльца избы',
     spotScene: 'yard',
-    image: './art/hero-kot.jpg',
-    backdropImage: './art/yard-oak-well.jpg',
+    image: './art/hero-kot-1280.webp',
+    backdropImage: './art/yard-oak-well-1280.webp',
     quote: '«Идёт направо — песнь заводит, / Налево — сказку говорит»',
     riddle: 'Почему Кот ходит по цепи вокруг дуба то направо, то налево — что символизирует этот круг?',
     riddleOptions: [
@@ -460,8 +460,8 @@ export const AR_HEROES: ArHero[] = [
     tale: '«Сказка о царе Салтане» (1831)',
     spotInMuseum: 'У воды и колодца во дворе Кобрино',
     spotScene: 'yard',
-    image: './art/hero-swan.jpg',
-    backdropImage: './art/yard-oak-well.jpg',
+    image: './art/hero-swan-1280.webp',
+    backdropImage: './art/yard-oak-well-1280.webp',
     quote: '«Днём свет божий затмевает, / Ночью землю освещает…»',
     riddle: 'Как в сказке описан сияющий знак Царевны Лебедь, ставший образом небесной красоты?',
     riddleOptions: [
@@ -479,8 +479,8 @@ export const AR_HEROES: ArHero[] = [
     tale: 'Пролог «У лукоморья…»',
     spotInMuseum: 'У колодца в тени ветвей',
     spotScene: 'yard',
-    image: './art/hero-rusalka.jpg',
-    backdropImage: './art/yard-oak-well.jpg',
+    image: './art/hero-rusalka-1280.webp',
+    backdropImage: './art/yard-oak-well-1280.webp',
     quote: '«Там чудеса: там леший бродит, / Русалка на ветвях сидит…»',
     riddle: 'Почему в русском фольклоре (в отличие от морских легенд) русалка сидит именно «на ветвях»?',
     riddleOptions: [
@@ -498,8 +498,8 @@ export const AR_HEROES: ArHero[] = [
     tale: '«Сказка о рыбаке и рыбке» (1833)',
     spotInMuseum: 'У деревянной кадушки и колодца',
     spotScene: 'yard',
-    image: './art/hero-goldfish.jpg',
-    backdropImage: './art/yard-oak-well.jpg',
+    image: './art/hero-goldfish-1280.webp',
+    backdropImage: './art/yard-oak-well-1280.webp',
     quote: '«Не печалься, ступай себе с богом, / Так и быть: изба вам будет нова»',
     riddle: 'Что остаётся у старухи в финале сказки после всех непомерных желаний?',
     riddleOptions: [
@@ -517,8 +517,8 @@ export const AR_HEROES: ArHero[] = [
     tale: '«Сказка о царе Салтане»',
     spotInMuseum: 'На краю усадебного двора',
     spotScene: 'yard',
-    image: './art/hero-bogatyr.jpg',
-    backdropImage: './art/yard-oak-well.jpg',
+    image: './art/hero-bogatyr-1280.webp',
+    backdropImage: './art/yard-oak-well-1280.webp',
     quote: '«Все равны, как на подбор, / С ними дядька Черномор»',
     riddle: 'Сколько богатырей «в чешуе, как жар горя» выходят из морской пены охранять остров?',
     riddleOptions: ['Двенадцать братьев', 'Тридцать три богатыря', 'Семь сильных витязей'],
@@ -532,8 +532,8 @@ export const AR_HEROES: ArHero[] = [
     tale: '«Сказка о царе Салтане»',
     spotInMuseum: 'Под елью у тёплого крыльца',
     spotScene: 'izba',
-    image: './art/hero-squirrel.jpg',
-    backdropImage: './art/izba-warm.jpg',
+    image: './art/hero-squirrel-1280.webp',
+    backdropImage: './art/izba-warm-1280.webp',
     quote: '«Ель растёт перед дворцом, / А под ней хрустальный дом…»',
     riddle: 'Какую песню поёт чудесная белочка, разгрызая орешки с изумрудами?',
     riddleOptions: [

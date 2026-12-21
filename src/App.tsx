@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AR_HEROES,
   LAB_VERSES,
@@ -18,14 +18,28 @@ import {
   unlockArHero,
   VisitMode,
 } from './lib/journeyState';
+import {track} from './lib/analytics';
 import {SacredLogo} from './components/SacredLogo';
+import {ArtImage} from './components/ArtImage';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import {InteractiveIzba} from './components/InteractiveIzba';
-import {SkazkotekaView} from './components/SkazkotekaView';
-import {LabView} from './components/LabView';
-import {ArQuestView} from './components/ArQuestView';
-import {KlubokView} from './components/KlubokView';
-import {AboutMuseumView} from './components/AboutMuseumView';
+
+const SkazkotekaView = lazy(() =>
+  import('./components/SkazkotekaView').then((m) => ({default: m.SkazkotekaView}))
+);
+const LabView = lazy(() => import('./components/LabView').then((m) => ({default: m.LabView})));
+const ArQuestView = lazy(() =>
+  import('./components/ArQuestView').then((m) => ({default: m.ArQuestView}))
+);
+const KlubokView = lazy(() =>
+  import('./components/KlubokView').then((m) => ({default: m.KlubokView}))
+);
+const AboutMuseumView = lazy(() =>
+  import('./components/AboutMuseumView').then((m) => ({default: m.AboutMuseumView}))
+);
+const StatsView = lazy(() =>
+  import('./components/StatsView').then((m) => ({default: m.StatsView}))
+);
 
 interface ParsedHash {
   route: RouteId;
@@ -47,6 +61,7 @@ function parseHash(): ParsedHash {
   else if (seg === 'ar') route = 'ar';
   else if (seg === 'klubok') route = 'klubok';
   else if (seg === 'about') route = 'about';
+  else if (seg === 'stats') route = 'stats';
 
   return {
     route,
@@ -60,7 +75,7 @@ const NAV_ITEMS: Array<{id: RouteId; label: string}> = [
   {id: 'izba', label: 'Изба'},
   {id: 'skazkoteka', label: 'Сказкотека'},
   {id: 'lab', label: 'Лаборатория'},
-  {id: 'ar', label: 'AR-квест'},
+  {id: 'ar', label: 'Квест'},
   {id: 'klubok', label: 'Клубок'},
   {id: 'about', label: 'О музее'},
 ];
@@ -69,18 +84,20 @@ const ROUTE_TITLES: Record<RouteId, string> = {
   izba: 'Изба — Код Арины',
   skazkoteka: 'Сказкотека — Код Арины',
   lab: 'Лаборатория слова — Код Арины',
-  ar: 'AR-квест — Код Арины',
+  ar: 'Квест — Код Арины',
   klubok: 'Клубок — Код Арины',
   about: 'О музее — Код Арины',
+  stats: 'Статистика пилота — Код Арины',
 };
 
 const ROUTE_LABELS: Record<RouteId, string> = {
   izba: 'Изба',
   skazkoteka: 'Сказкотека',
   lab: 'Лаборатория слова',
-  ar: 'AR-квест',
+  ar: 'Квест',
   klubok: 'Клубок',
   about: 'О музее',
+  stats: 'Статистика пилота',
 };
 
 export default function App() {
@@ -90,6 +107,7 @@ export default function App() {
   const [targetHero, setTargetHero] = useState<string | undefined>(initialHash.hero);
   const [tabletParam, setTabletParam] = useState<boolean>(Boolean(initialHash.tablet));
   const [state, setState] = useState<JourneyState>(() => loadState());
+  const [offlineReady, setOfflineReady] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
 
@@ -110,7 +128,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const onOfflineReady = () => {
+      setOfflineReady(true);
+      track('offline_ready');
+    };
+    window.addEventListener('pwa-offline-ready', onOfflineReady);
+    return () => window.removeEventListener('pwa-offline-ready', onOfflineReady);
+  }, []);
+
+  useEffect(() => {
     document.title = ROUTE_TITLES[route];
+    track('route_view', {route});
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
@@ -220,16 +248,17 @@ export default function App() {
       <div className="sr-only" aria-live="polite">
         Открыт раздел: {ROUTE_LABELS[route]}
       </div>
-      {/* Сакральный фон кобринской избы на минимальной прозрачности, чтобы сайт дышал атмосферой */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.13]"
-        style={{
-          backgroundImage: "url('./art/izba-sacred-bg.jpg')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
+
+      {/* Сакральный фон кобринской избы на минимальной прозрачности */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 opacity-[0.13]">
+        <ArtImage
+          src="./art/izba-sacred-bg-1280.webp"
+          alt=""
+          eager
+          sizes="100vw"
+          className="h-full w-full object-cover"
+        />
+      </div>
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#14100D]/80 via-[#14100D]/75 to-[#14100D]"
@@ -277,15 +306,25 @@ export default function App() {
             })}
           </nav>
 
-          {/* Живой индикатор нити */}
-          <button
-            type="button"
-            onClick={() => navigate('klubok')}
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E7B764]/30 bg-[#1B140F] px-3 py-1.5 font-ui text-xs text-[#F3D28C] transition-colors hover:border-[#E7B764]"
-          >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#E7B764] shadow-[0_0_8px_#E7B764]" />
-            <span>Нить: {progress.percent}%</span>
-          </button>
+          {/* Живой индикатор нити + бейдж офлайн-готовности */}
+          <div className="flex shrink-0 items-center gap-2">
+            {offlineReady && (
+              <span
+                title="Приложение сохранено и работает без сети"
+                className="hidden rounded border border-[#E7B764]/35 bg-[#1B140F] px-2 py-1 font-ui text-[10px] text-[#E7B764] sm:inline-block"
+              >
+                Офлайн готов
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('klubok')}
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E7B764]/30 bg-[#1B140F] px-3 py-1.5 font-ui text-xs text-[#F3D28C] transition-colors hover:border-[#E7B764]"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#E7B764] shadow-[0_0_8px_#E7B764]" />
+              <span>Нить: {progress.percent}%</span>
+            </button>
+          </div>
         </div>
 
         {/* Тонкая золотая нить прогресса по краю шапки */}
@@ -330,55 +369,61 @@ export default function App() {
         className="relative z-10 mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
       >
         <ErrorBoundary>
-          {route === 'izba' && (
-            <InteractiveIzba
-              state={state}
-              progress={progress}
-              onSetMode={handleSetMode}
-              onNavigate={navigate}
-            />
-          )}
+          <Suspense
+            fallback={<div className="p-10 font-ui text-sm text-[#B3A48D]">Разжигаем лучину…</div>}
+          >
+            {route === 'izba' && (
+              <InteractiveIzba
+                state={state}
+                progress={progress}
+                onSetMode={handleSetMode}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'skazkoteka' && (
-            <SkazkotekaView
-              state={state}
-              initialItemId={targetPoint}
-              onMarkHeard={handleMarkHeard}
-              onCollectWord={handleCollectWord}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'skazkoteka' && (
+              <SkazkotekaView
+                state={state}
+                initialItemId={targetPoint}
+                onMarkHeard={handleMarkHeard}
+                onCollectWord={handleCollectWord}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'lab' && (
-            <LabView
-              state={state}
-              initialVerseId={targetPoint}
-              initialTabletMode={tabletParam}
-              onSolveVerse={handleSolveVerse}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'lab' && (
+              <LabView
+                state={state}
+                initialVerseId={targetPoint}
+                initialTabletMode={tabletParam}
+                onSolveVerse={handleSolveVerse}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'ar' && (
-            <ArQuestView
-              state={state}
-              initialHeroId={targetHero}
-              onUnlockHero={handleUnlockHero}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'ar' && (
+              <ArQuestView
+                state={state}
+                initialHeroId={targetHero}
+                onUnlockHero={handleUnlockHero}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'klubok' && (
-            <KlubokView
-              state={state}
-              progress={progress}
-              onChangeVisitorName={handleVisitorName}
-              onResetJourney={handleResetJourney}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'klubok' && (
+              <KlubokView
+                state={state}
+                progress={progress}
+                onChangeVisitorName={handleVisitorName}
+                onResetJourney={handleResetJourney}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'about' && <AboutMuseumView onNavigate={navigate} />}
+            {route === 'about' && <AboutMuseumView onNavigate={navigate} />}
+
+            {route === 'stats' && <StatsView />}
+          </Suspense>
         </ErrorBoundary>
       </main>
 
@@ -402,14 +447,26 @@ export default function App() {
               </a>
             </span>
           </div>
-          <a
-            href="https://github.com/drihunrutyn/Kobrino"
-            target="_blank"
-            rel="noopener"
-            className="shrink-0 text-[#D8CBB6] underline decoration-[#E7B764]/40 underline-offset-2 transition-colors hover:text-[#F3D28C]"
-          >
-            Исходный код на GitHub
-          </a>
+          <div className="flex shrink-0 flex-wrap items-center gap-4">
+            <a
+              href="#/stats"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('stats');
+              }}
+              className="text-[#B3A48D] underline decoration-[#E7B764]/30 underline-offset-2 transition-colors hover:text-[#F3D28C]"
+            >
+              Статистика пилота
+            </a>
+            <a
+              href="https://github.com/drihunrutyn/Kobrino"
+              target="_blank"
+              rel="noopener"
+              className="text-[#D8CBB6] underline decoration-[#E7B764]/40 underline-offset-2 transition-colors hover:text-[#F3D28C]"
+            >
+              Исходный код на GitHub
+            </a>
+          </div>
         </div>
       </footer>
     </div>

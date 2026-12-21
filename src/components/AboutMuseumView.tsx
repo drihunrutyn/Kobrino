@@ -1,4 +1,5 @@
-import React, {useState} from 'react';
+import React, {useMemo, useState} from 'react';
+import QRCode from 'qrcode';
 import {
   MapPin,
   Clock,
@@ -11,9 +12,18 @@ import {
   Ticket,
   Navigation,
   Code2,
+  Download,
 } from 'lucide-react';
-import {MUSEUM_INFO, RouteId} from '../data/museumData';
+import {
+  AR_HEROES,
+  MUSEUM_INFO,
+  RouteId,
+  SKAZKOTEKA_ITEMS,
+} from '../data/museumData';
 import {SacredLogo} from './SacredLogo';
+import {ArtImage} from './ArtImage';
+import {plaqueUrl} from '../lib/links';
+import {track} from '../lib/analytics';
 
 interface AboutMuseumViewProps {
   onNavigate: (route: RouteId, itemId?: string, tabletMode?: boolean) => void;
@@ -21,24 +31,24 @@ interface AboutMuseumViewProps {
 
 const REAL_KOBRINO_PHOTOS = [
   {
-    src: './museum/izba-windows-cradle.jpg',
+    src: './museum/izba-windows-cradle-1280.webp',
     caption: 'Подлинная изба в д. Кобрино: два окна, сундук и подвесная люлька',
   },
   {
-    src: './museum/stove-sarafan.jpg',
+    src: './museum/stove-sarafan-1280.webp',
     caption: 'Белёная русская печь и красный сарафан на бревенчатой стене',
   },
   {
-    src: './museum/red-corner-rushnik.jpg',
+    src: './museum/red-corner-rushnik-1280.webp',
     caption: 'Красный угол с вышитым рушником и старинной лампадой',
   },
   {
-    src: './museum/wooden-tools.jpg',
+    src: './museum/wooden-tools-1280.webp',
     caption: 'Крестьянский быт и резной деревянный инструмент у сруба',
   },
 ];
 
-const QR_PLAQUES: Array<{
+interface QrPlaque {
   slug: string;
   title: string;
   place: string;
@@ -46,65 +56,65 @@ const QR_PLAQUES: Array<{
   route: RouteId;
   itemId?: string;
   tablet?: boolean;
-}> = [
-  {
-    slug: 'PRYALKA-01',
-    title: 'Прялка с куделью',
-    place: 'Сундук у правого окна избы',
-    hash: '#/skazkoteka?point=pryalka',
-    route: 'skazkoteka',
-    itemId: 'pryalka',
-  },
-  {
-    slug: 'PECH-02',
-    title: 'Русская печь и зыбка',
-    place: 'Устье белёной печи',
-    hash: '#/skazkoteka?point=pech',
-    route: 'skazkoteka',
-    itemId: 'cradle',
-  },
-  {
-    slug: 'TORBA-03',
-    title: 'Красный угол и торба Арины',
-    place: 'Божница и сундук',
-    hash: '#/skazkoteka?point=torba',
-    route: 'skazkoteka',
-    itemId: 'torba',
-  },
-  {
-    slug: 'LAB-STOL',
-    title: 'Стойка «Лаборатория слова»',
-    place: 'Режим планшета в избе',
-    hash: '#/lab?mode=tablet',
-    route: 'lab',
-    tablet: true,
-  },
-  {
-    slug: 'AR-KOT',
-    title: 'Кот Учёный у дуба',
-    place: 'Крыльцо и двор музея',
-    hash: '#/ar?hero=kot',
-    route: 'ar',
-    itemId: 'kot',
-  },
-  {
-    slug: 'AR-RUSALKA',
-    title: 'Русалка у колодца',
-    place: 'Колодец во дворе усадьбы',
-    hash: '#/ar?hero=rusalka',
-    route: 'ar',
-    itemId: 'rusalka',
-  },
-];
+}
 
 export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) => {
-  const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
-  const handleCopy = (hash: string) => {
-    const fullUrl = `${window.location.origin}${window.location.pathname}${hash}`;
+  const qrPlaques = useMemo<QrPlaque[]>(() => {
+    const storyPlaques: QrPlaque[] = SKAZKOTEKA_ITEMS.map((s) => ({
+      slug: s.qrSlug.toUpperCase(),
+      title: s.objectName,
+      place: s.locationInIzba,
+      hash: `#/skazkoteka?point=${s.qrSlug}`,
+      route: 'skazkoteka',
+      itemId: s.id,
+    }));
+
+    const labPlaque: QrPlaque = {
+      slug: 'LAB-STOL',
+      title: 'Стойка «Лаборатория слова»',
+      place: 'Режим планшета в избе',
+      hash: '#/lab?mode=tablet',
+      route: 'lab',
+      tablet: true,
+    };
+
+    const heroPlaques: QrPlaque[] = AR_HEROES.map((h) => ({
+      slug: `AR-${h.qrSlug.toUpperCase()}`,
+      title: h.name,
+      place: h.spotInMuseum,
+      hash: `#/ar?hero=${h.qrSlug}`,
+      route: 'ar',
+      itemId: h.id,
+    }));
+
+    return [...storyPlaques, labPlaque, ...heroPlaques];
+  }, []);
+
+  const handleCopy = (q: QrPlaque) => {
+    const fullUrl = plaqueUrl(q.hash, q.slug);
     void navigator.clipboard?.writeText(fullUrl).catch(() => undefined);
-    setCopiedHash(hash);
-    window.setTimeout(() => setCopiedHash(null), 2000);
+    setCopiedSlug(q.slug);
+    window.setTimeout(() => setCopiedSlug(null), 2000);
+  };
+
+  const handleDownloadSvg = async (q: QrPlaque) => {
+    const fullUrl = plaqueUrl(q.hash, q.slug);
+    const svg = await QRCode.toString(fullUrl, {
+      type: 'svg',
+      margin: 2,
+      width: 512,
+      color: {dark: '#211912', light: '#EFE5D2'},
+    });
+    const blob = new Blob([svg], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${q.slug}.svg`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    track('qr_svg_download', {slug: q.slug});
   };
 
   return (
@@ -260,9 +270,10 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
               key={photo.src}
               className="izba-frame overflow-hidden rounded-xl bg-[#18120E]"
             >
-              <img
+              <ArtImage
                 src={photo.src}
                 alt={photo.caption}
+                sizes="(max-width: 640px) 100vw, 560px"
                 className="h-56 w-full object-cover"
               />
               <figcaption className="px-4 py-3 font-book text-xs text-[#D8CBB6]">
@@ -289,7 +300,7 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {QR_PLAQUES.map((q) => (
+          {qrPlaques.map((q) => (
             <div
               key={q.slug}
               className="flex flex-col justify-between rounded-xl border border-[#E7B764]/20 bg-[#18120E] p-4"
@@ -305,7 +316,7 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
                 <p className="font-ui text-xs text-[#B3A48D]">{q.place}</p>
               </div>
 
-              <div className="mt-4 flex items-center gap-2 border-t border-[#E7B764]/10 pt-3">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E7B764]/10 pt-3">
                 <button
                   type="button"
                   onClick={() => onNavigate(q.route, q.itemId, q.tablet)}
@@ -316,15 +327,24 @@ export const AboutMuseumView: React.FC<AboutMuseumViewProps> = ({onNavigate}) =>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleCopy(q.hash)}
+                  onClick={() => handleCopy(q)}
                   className="inline-flex items-center gap-1 rounded border border-[#E7B764]/35 px-2.5 py-1.5 font-ui text-xs text-[#EDE2CF] hover:border-[#E7B764]"
-                  title="Скопировать ссылку для QR-кода"
+                  title="Скопировать ссылку для QR-кода (с UTM)"
+                  aria-label={`Скопировать ссылку для ${q.slug}`}
                 >
-                  {copiedHash === q.hash ? (
+                  {copiedSlug === q.slug ? (
                     <Check className="h-3.5 w-3.5 text-[#E7B764]" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadSvg(q)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-[#E7B764]/30 px-2.5 py-1.5 font-ui text-xs text-[#EDE2CF] transition-colors hover:border-[#E7B764] hover:text-[#F3D28C]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Скачать QR (SVG)</span>
                 </button>
               </div>
             </div>

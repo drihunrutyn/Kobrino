@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import {AR_HEROES, ArHero, RouteId} from '../data/museumData';
 import {JourneyState} from '../lib/journeyState';
+import {ArtImage} from './ArtImage';
+import {track} from '../lib/analytics';
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
 
 interface ArQuestViewProps {
   state: JourneyState;
@@ -34,6 +40,7 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [selectedRiddleIdx, setSelectedRiddleIdx] = useState<number | null>(null);
   const [wrongAttempt, setWrongAttempt] = useState(false);
+  const [tilt, setTilt] = useState<{x: number; y: number}>({x: 0, y: 0});
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -47,8 +54,8 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
 
   const stopCamera = () => {
     if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
+      for (const t of streamRef.current.getTracks()) {
+        t.stop();
       }
       streamRef.current = null;
     }
@@ -57,6 +64,36 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
   useEffect(() => {
     return () => stopCamera();
   }, []);
+
+  // Лёгкий параллакс по гироскопу в режиме камеры
+  useEffect(() => {
+    if (arMode !== 'camera') {
+      setTilt({x: 0, y: 0});
+      return;
+    }
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setTilt({x: 0, y: 0});
+      return;
+    }
+
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      const gamma = typeof e.gamma === 'number' ? e.gamma : 0;
+      const beta = typeof e.beta === 'number' ? e.beta : 45;
+      setTilt({
+        x: clamp(gamma, -12, 12),
+        y: clamp(beta - 45, -12, 12),
+      });
+    };
+
+    window.addEventListener('deviceorientation', onOrientation, {passive: true});
+    return () => {
+      window.removeEventListener('deviceorientation', onOrientation);
+      setTilt({x: 0, y: 0});
+    };
+  }, [arMode]);
 
   const handleToggleCamera = async (mode: 'scene' | 'camera') => {
     if (mode === 'scene') {
@@ -67,6 +104,18 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
     }
 
     setCameraError(null);
+    // Запрос доступа к гироскопу на iOS 13+ внутри пользовательского клика
+    try {
+      const orientationCtor = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<string>;
+      };
+      if (typeof orientationCtor?.requestPermission === 'function') {
+        await orientationCtor.requestPermission();
+      }
+    } catch {
+      // Гироскоп необязателен
+    }
+
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraError('Камера недоступна в этом браузере. Используйте просмотр на картине усадьбы.');
@@ -104,6 +153,7 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
     if (idx === activeHero.correctAnswerIndex) {
       setWrongAttempt(false);
       onUnlockHero(activeHero.id);
+      track('hero_unlocked', {heroId: activeHero.id});
     } else {
       setWrongAttempt(true);
     }
@@ -120,11 +170,11 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
             Модуль III · Сказочные образы во дворе
           </p>
           <h1 className="font-display text-3xl text-[#FAF2E3] sm:text-4xl">
-            AR-квест: герои Лукоморья
+            Квест с камерой: герои Лукоморья
           </h1>
           <p className="mt-1 font-book text-sm text-[#D8CBB6]">
-            Шесть персонажей в живописи Серебряного века. Включите камеру на территории усадьбы или
-            пройдите квест на картине двора Кобрино.
+            Образ накладывается на живую камеру без маркеров. Полноценный AR по музейным табличкам —
+            следующий этап проекта.
           </p>
         </div>
         <div className="font-ui text-xs text-[#B3A48D]">
@@ -152,9 +202,10 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
               }`}
             >
               <div className="relative aspect-[3/4] overflow-hidden">
-                <img
+                <ArtImage
                   src={hero.image}
                   alt={hero.name}
+                  sizes="(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 180px"
                   className={`h-full w-full object-cover transition-all duration-500 group-hover:scale-105 ${
                     unlocked ? 'opacity-100 saturate-100' : 'opacity-75 saturate-75'
                   }`}
@@ -231,9 +282,10 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <img
+              <ArtImage
                 src={activeHero.backdropImage}
                 alt="Фон двора Кобрино"
+                sizes="(max-width: 1024px) 100vw, 560px"
                 className="h-full w-full object-cover opacity-55 blur-[1px]"
               />
             )}
@@ -243,15 +295,21 @@ export const ArQuestView: React.FC<ArQuestViewProps> = ({
             {/* Проступающий живописный портрет героя */}
             <div className="absolute inset-0 flex items-center justify-center p-6">
               <div
-                className={`relative w-64 overflow-hidden rounded-t-full rounded-b-xl border-2 transition-all duration-700 sm:w-72 ${
+                style={
+                  arMode === 'camera'
+                    ? {transform: `translate(${tilt.x}px, ${tilt.y}px)`}
+                    : undefined
+                }
+                className={`relative w-64 overflow-hidden rounded-t-full rounded-b-xl border-2 transition-all duration-300 sm:w-72 ${
                   isUnlocked
                     ? 'border-[#E7B764] shadow-[0_0_50px_rgba(231,183,100,0.38)]'
                     : 'border-[#E7B764]/65 shadow-[0_0_32px_rgba(231,183,100,0.2)]'
                 }`}
               >
-                <img
+                <ArtImage
                   src={activeHero.image}
                   alt={activeHero.name}
+                  sizes="300px"
                   className={`aspect-[3/4] w-full object-cover transition-all duration-700 ${
                     isUnlocked ? 'opacity-100' : 'opacity-90'
                   }`}

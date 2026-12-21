@@ -3,6 +3,7 @@ import {
   Play,
   Pause,
   Volume2,
+  VolumeX,
   BookMarked,
   CheckCircle2,
   Sparkles,
@@ -18,6 +19,41 @@ import {
 import {izbaAudio} from '../lib/audioEngine';
 import {matchDialectForms} from '../lib/highlight';
 import {JourneyState} from '../lib/journeyState';
+import {track} from '../lib/analytics';
+import {ArtImage} from './ArtImage';
+
+const AUDIO_PREFS_KEY = 'kod_ariny_audio_v1';
+
+interface AudioPrefs {
+  volume: number;
+  muted: boolean;
+}
+
+function loadAudioPrefs(visitMode: JourneyState['visitMode']): AudioPrefs {
+  const defaultVol = visitMode === 'izba' ? 0.35 : 0.7;
+  try {
+    const raw = window.localStorage.getItem(AUDIO_PREFS_KEY);
+    if (!raw) return {volume: defaultVol, muted: false};
+    const parsed = JSON.parse(raw) as Partial<AudioPrefs>;
+    return {
+      volume:
+        typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)
+          ? Math.max(0, Math.min(1, parsed.volume))
+          : defaultVol,
+      muted: Boolean(parsed.muted),
+    };
+  } catch {
+    return {volume: defaultVol, muted: false};
+  }
+}
+
+function saveAudioPrefs(prefs: AudioPrefs): void {
+  try {
+    window.localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface SkazkotekaViewProps {
   state: JourneyState;
@@ -27,9 +63,6 @@ interface SkazkotekaViewProps {
   onNavigate: (route: RouteId) => void;
 }
 
-/**
- * Подсвечивает народные и устаревшие слова прямо внутри живого текста — приём из «Чёрной книги» (Morteshka).
- */
 function renderHighlightedParagraph(
   text: string,
   wordIds: string[],
@@ -74,7 +107,9 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
   onNavigate,
 }) => {
   const startStory = useMemo(
-    () => SKAZKOTEKA_ITEMS.find((s) => s.id === initialItemId || s.qrSlug === initialItemId) || SKAZKOTEKA_ITEMS[0],
+    () =>
+      SKAZKOTEKA_ITEMS.find((s) => s.id === initialItemId || s.qrSlug === initialItemId) ||
+      SKAZKOTEKA_ITEMS[0],
     [initialItemId]
   );
 
@@ -82,6 +117,7 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [selectedWord, setSelectedWord] = useState<DialectWord | null>(null);
+  const [audioPrefs, setAudioPrefs] = useState<AudioPrefs>(() => loadAudioPrefs(state.visitMode));
 
   useEffect(() => {
     if (initialItemId) {
@@ -91,6 +127,11 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
       if (found) setActiveStory(found);
     }
   }, [initialItemId]);
+
+  useEffect(() => {
+    izbaAudio.setVolume(audioPrefs.muted ? 0 : audioPrefs.volume);
+    saveAudioPrefs(audioPrefs);
+  }, [audioPrefs]);
 
   useEffect(() => {
     return () => {
@@ -126,10 +167,20 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
       izbaAudio.stop();
       setIsPlaying(false);
     } else {
+      izbaAudio.setVolume(audioPrefs.muted ? 0 : audioPrefs.volume);
       izbaAudio.start(activeStory.soundMode);
       setIsPlaying(true);
       onMarkHeard(activeStory.id);
+      track('story_play', {storyId: activeStory.id});
     }
+  };
+
+  const handleVolumeChange = (volume: number) => {
+    setAudioPrefs((prev) => ({volume, muted: volume === 0 ? true : false && prev.muted}));
+  };
+
+  const toggleMute = () => {
+    setAudioPrefs((prev) => ({...prev, muted: !prev.muted}));
   };
 
   const handleWordClick = (word: DialectWord) => {
@@ -206,7 +257,7 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
               {activeStory.locationInIzba}
             </p>
 
-            {/* Арочный медальон картины (прямая отсылка к промо-ролику в эстетике масла) */}
+            {/* Арочный медальон картины */}
             <div className="relative mx-auto w-56 sm:w-64">
               <div
                 className={`overflow-hidden rounded-t-full rounded-b-lg border-2 transition-all duration-700 ${
@@ -215,9 +266,10 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
                     : 'border-[#E7B764]/45'
                 }`}
               >
-                <img
+                <ArtImage
                   src={activeStory.artifactImage}
                   alt={activeStory.objectName}
+                  sizes="256px"
                   className="aspect-[4/5] w-full object-cover"
                 />
               </div>
@@ -258,6 +310,39 @@ export const SkazkotekaView: React.FC<SkazkotekaViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Громкость и mute */}
+            <div className="flex items-center gap-3 rounded-md border border-[#E7B764]/15 bg-[#14100D]/70 px-3 py-2">
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={audioPrefs.muted ? 'Включить звук' : 'Выключить звук'}
+                className="text-[#E7B764] transition-colors hover:text-[#F3D28C]"
+              >
+                {audioPrefs.muted || audioPrefs.volume === 0 ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={audioPrefs.muted ? 0 : audioPrefs.volume}
+                onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                aria-label="Громкость звука избы"
+                className="h-1.5 flex-1 cursor-pointer accent-[#E7B764]"
+              />
+              <span className="w-9 text-right font-ui text-[11px] tabular-nums text-[#B3A48D]">
+                {Math.round((audioPrefs.muted ? 0 : audioPrefs.volume) * 100)}%
+              </span>
+            </div>
+
+            <p className="font-ui text-[11px] italic text-[#B3A48D]">
+              В музее слушайте тихо или в наушниках.
+            </p>
 
             <p className="font-ui text-xs leading-relaxed text-[#B3A48D]">
               {activeStory.soundDescription}

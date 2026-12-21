@@ -1,7 +1,19 @@
 import React, {useState} from 'react';
-import {Compass, Sparkles, BookOpen, Volume2, ArrowRight, Eye, MapPin} from 'lucide-react';
+import {
+  Compass,
+  Sparkles,
+  BookOpen,
+  Volume2,
+  ArrowRight,
+  Eye,
+  MapPin,
+  Phone,
+  Navigation,
+  QrCode,
+} from 'lucide-react';
 import {IZBA_HOTSPOTS, IzbaHotspot, MUSEUM_INFO, RouteId} from '../data/museumData';
 import {JourneyState, ProgressSummary, VisitMode} from '../lib/journeyState';
+import {ArtImage} from './ArtImage';
 
 interface InteractiveIzbaProps {
   state: JourneyState;
@@ -20,7 +32,8 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
   const [activeHotspot, setActiveHotspot] = useState<IzbaHotspot>(IZBA_HOTSPOTS[0]);
 
   const visibleHotspots = IZBA_HOTSPOTS.filter((h) => h.scene === scene);
-  const bgImage = scene === 'izba' ? './art/izba-sacred-bg.jpg' : './art/yard-oak-well.jpg';
+  const bgImage =
+    scene === 'izba' ? './art/izba-sacred-bg-1280.webp' : './art/yard-oak-well-1280.webp';
 
   const handleSceneSwitch = (next: 'izba' | 'yard') => {
     setScene(next);
@@ -29,9 +42,9 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
   };
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-10 pb-12">
       {/* Сакральный вход: заголовок и режим посещения */}
-      <section className="relative pt-2">
+      <section className="relative pt-2 space-y-5">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-4">
             <p className="font-ui text-xs tracking-[0.22em] text-[#E7B764] uppercase">
@@ -58,7 +71,9 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
                 <MapPin className="h-3.5 w-3.5 text-[#E7B764]" />
                 Сценарий прогулки
               </span>
-              <span className="text-[#E7B764]">Нитей: {progress.threadsDone}/{progress.threadsTotal}</span>
+              <span className="text-[#E7B764]">
+                Нитей: {progress.threadsDone}/{progress.threadsTotal}
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 rounded bg-[#14100D] p-1">
               <button
@@ -86,6 +101,42 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Контекстная полоса режима визита */}
+        {state.visitMode === 'remote' ? (
+          <div className="flex flex-col gap-3 rounded-lg border border-[#E7B764]/20 bg-[#1B140F]/90 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-book text-xs leading-relaxed text-[#D8CBB6] sm:text-sm">
+              Как добраться: «Ласточка» с Балтийского вокзала до Гатчины-Варшавской или Сиверской,
+              далее автобус до Кобрино.
+            </p>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <a
+                href={MUSEUM_INFO.phoneHref}
+                className="inline-flex items-center gap-1.5 rounded bg-[#E7B764] px-3 py-1.5 font-ui text-xs font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C]"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>Записаться</span>
+              </a>
+              <a
+                href="https://yandex.ru/maps/?text=%D0%9A%D0%BE%D0%B1%D1%80%D0%B8%D0%BD%D0%BE%20%D0%B4%D0%BE%D0%BC%D0%B8%D0%BA%20%D0%BD%D1%8F%D0%BD%D0%B8%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D0%B0"
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1.5 rounded border border-[#E7B764]/40 px-3 py-1.5 font-ui text-xs text-[#F3D28C] transition-colors hover:border-[#E7B764]"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                <span>Яндекс.Карты</span>
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2.5 rounded-lg border border-[#E7B764]/20 bg-[#1B140F]/90 px-4 py-2.5 font-book text-xs text-[#D8CBB6] sm:text-sm">
+            <QrCode className="h-4 w-4 shrink-0 text-[#E7B764]" />
+            <span>
+              Найдите в избе табличку с QR у предмета и наведите камеру телефона — откроется его
+              история.
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Интерактивная панорама избы / двора Кобрино */}
@@ -125,9 +176,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
         <div className="grid lg:grid-cols-12">
           {/* Живое полотно избы с точками */}
           <div className="relative aspect-[16/10] w-full overflow-hidden lg:col-span-8 lg:aspect-auto lg:min-h-[430px]">
-            <img
+            <ArtImage
               src={bgImage}
               alt={scene === 'izba' ? 'Интерьер избы в Кобрино' : 'Двор музея с дубом и колодцем'}
+              eager
+              sizes="(max-width: 1024px) 100vw, 66vw"
               className="h-full w-full object-cover transition-opacity duration-500"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14100D]/80 via-transparent to-[#14100D]/30" />
@@ -177,9 +230,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
               </div>
 
               <div className="overflow-hidden rounded-lg border border-[#E7B764]/20 bg-[#14100D]">
-                <img
+                <ArtImage
                   src={activeHotspot.previewImage}
                   alt={activeHotspot.label}
+                  eager
+                  sizes="(max-width: 1024px) 100vw, 320px"
                   className="h-44 w-full object-cover"
                 />
               </div>
@@ -227,9 +282,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
           {/* Карточка 1: Сказкотека */}
           <article className="izba-frame group flex flex-col overflow-hidden rounded-xl bg-[#1C1510]">
             <div className="relative h-56 overflow-hidden">
-              <img
-                src="./art/vereteno-glow.jpg"
+              <ArtImage
+                src="./art/vereteno-glow-1280.webp"
                 alt="Светящееся веретено"
+                eager
+                sizes="(max-width: 768px) 100vw, 320px"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
@@ -267,9 +324,11 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
           {/* Карточка 2: Лаборатория слова */}
           <article className="izba-frame group flex flex-col overflow-hidden rounded-xl bg-[#1C1510]">
             <div className="relative h-56 overflow-hidden">
-              <img
-                src="./art/arina-storyteller.jpg"
+              <ArtImage
+                src="./art/arina-storyteller-1280.webp"
                 alt="Арина с клубком"
+                eager
+                sizes="(max-width: 768px) 100vw, 320px"
                 className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
@@ -304,17 +363,19 @@ export const InteractiveIzba: React.FC<InteractiveIzbaProps> = ({
             </div>
           </article>
 
-          {/* Карточка 3: AR-квест и Клубок */}
+          {/* Карточка 3: Квест и Клубок */}
           <article className="izba-frame group flex flex-col overflow-hidden rounded-xl bg-[#1C1510]">
             <div className="relative h-56 overflow-hidden">
-              <img
-                src="./art/klubok-thread.jpg"
+              <ArtImage
+                src="./art/klubok-thread-1280.webp"
                 alt="Клубок с золотой нитью"
+                eager
+                sizes="(max-width: 768px) 100vw, 320px"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1510] via-transparent to-transparent" />
               <span className="absolute top-3 left-3 rounded bg-[#14100D]/85 px-2.5 py-1 font-ui text-xs text-[#E7B764] border border-[#E7B764]/25">
-                III · AR-квест и Клубок
+                III · Квест и Клубок
               </span>
             </div>
             <div className="flex flex-1 flex-col justify-between p-5">

@@ -1,11 +1,14 @@
 export type SoundMode = 'spindle' | 'hearth' | 'blizzard' | 'cradle';
 
+const MAX_MASTER_GAIN = 0.34;
+
 class IzbaAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private stopNodes: Array<() => void> = [];
   private activeMode: SoundMode | null = null;
   private chimeTimer: number | null = null;
+  private targetVolume = 0.7;
 
   public isPlaying(): boolean {
     return this.activeMode !== null;
@@ -13,6 +16,18 @@ class IzbaAudioEngine {
 
   public getMode(): SoundMode | null {
     return this.activeMode;
+  }
+
+  public setVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
+    this.targetVolume = clamped;
+    if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      const gainValue = Math.max(0.0001, clamped * MAX_MASTER_GAIN);
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+      this.masterGain.gain.linearRampToValueAtTime(gainValue, now + 0.12);
+    }
   }
 
   public stop(): void {
@@ -28,6 +43,7 @@ class IzbaAudioEngine {
       }
     }
     this.stopNodes = [];
+    this.masterGain = null;
     this.activeMode = null;
   }
 
@@ -46,8 +62,9 @@ class IzbaAudioEngine {
       }
       const ctx = this.ctx;
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.001, ctx.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + 0.8);
+      const targetGain = Math.max(0.0001, this.targetVolume * MAX_MASTER_GAIN);
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.65);
       master.connect(ctx.destination);
       this.masterGain = master;
       this.activeMode = mode;

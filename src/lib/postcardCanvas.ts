@@ -1,3 +1,5 @@
+import QRCode from 'qrcode';
+
 export interface PostcardOptions {
   visitorName: string;
   quote: string;
@@ -47,6 +49,10 @@ function wrapText(
 }
 
 export async function renderPostcardDataUrl(opts: PostcardOptions): Promise<string> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
   const W = 1080;
   const H = 1440;
   const canvas = document.createElement('canvas');
@@ -82,11 +88,20 @@ export async function renderPostcardDataUrl(opts: PostcardOptions): Promise<stri
 
   // Center arch artwork
   const artW = 540;
-  const artH = 660;
+  const artH = 650;
   const artX = (W - artW) / 2;
-  const artY = 162;
+  const artY = 158;
 
-  const img = await loadImage(opts.artworkSrc);
+  const [img, qrDataUrl] = await Promise.all([
+    loadImage(opts.artworkSrc),
+    QRCode.toDataURL('https://drihunrutyn.github.io/Kobrino/', {
+      width: 160,
+      margin: 1,
+      color: {dark: '#211912', light: '#EFE5D2'},
+    }).catch(() => ''),
+  ]);
+  const qrImg = qrDataUrl ? await loadImage(qrDataUrl) : null;
+
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(artX, artY + artH);
@@ -121,18 +136,18 @@ export async function renderPostcardDataUrl(opts: PostcardOptions): Promise<stri
   // Title
   ctx.fillStyle = '#EFE5D2';
   ctx.font = '400 54px "Oranienbaum", Georgia, serif';
-  ctx.fillText('Код Арины · Памятная нить', W / 2, 895);
+  ctx.fillText('Код Арины · Памятная нить', W / 2, 878);
 
   // Verse quote
   ctx.fillStyle = '#E7B764';
   ctx.font = 'italic 600 34px "Cormorant Infant", Georgia, serif';
-  const nextY = wrapText(ctx, opts.quote, W / 2, 962, 820, 44);
+  const nextY = wrapText(ctx, opts.quote, W / 2, 944, 820, 44);
 
   // Hero & Dialect words
   ctx.fillStyle = '#D8CBB6';
   ctx.font = '400 24px "Literata", Georgia, serif';
   const guestLabel = opts.visitorName.trim() ? `Гость избы: ${opts.visitorName.trim()}  ·  ` : '';
-  ctx.fillText(`${guestLabel}Хранитель сказки: ${opts.heroName}`, W / 2, nextY + 34);
+  ctx.fillText(`${guestLabel}Хранитель сказки: ${opts.heroName}`, W / 2, nextY + 32);
 
   if (opts.wordsSummary.length > 0) {
     ctx.fillStyle = '#B3A48D';
@@ -141,27 +156,43 @@ export async function renderPostcardDataUrl(opts: PostcardOptions): Promise<stri
       ctx,
       `Собранные слова: ${opts.wordsSummary.slice(0, 6).join(' · ')}`,
       W / 2,
-      nextY + 86,
+      nextY + 80,
       820,
       30
     );
   }
 
-  // Bottom seal
+  // Bottom seal shifted slightly left so it never collides with the QR code
+  const bottomCenterX = 460;
   ctx.fillStyle = '#C44A2D';
-  ctx.fillRect(W / 2 - 48, 1255, 96, 2);
+  ctx.fillRect(bottomCenterX - 48, 1244, 96, 2);
 
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#B3A48D';
   ctx.font = '400 20px "Golos Text", sans-serif';
   ctx.fillText(
     `Вплетено нитей: ${opts.threadsDone} из ${opts.threadsTotal}  ·  д. Кобрино, д. 27`,
-    W / 2,
-    1308
+    bottomCenterX,
+    1294
   );
 
   ctx.fillStyle = 'rgba(231, 183, 100, 0.75)';
   ctx.font = '400 18px "Golos Text", sans-serif';
-  ctx.fillText('«Слово и язык — главные экспонаты»', W / 2, 1348);
+  ctx.fillText('«Слово и язык — главные экспонаты»', bottomCenterX, 1334);
+
+  // QR code in bottom-right inside frame
+  if (qrImg) {
+    const qrX = 864;
+    const qrY = 1222;
+    const qrSize = 140;
+    ctx.fillStyle = '#EFE5D2';
+    ctx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12);
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#E7B764';
+    ctx.font = '500 16px "Golos Text", sans-serif';
+    ctx.fillText('Цифровая изба', qrX + qrSize / 2, qrY - 16);
+  }
 
   return canvas.toDataURL('image/png');
 }

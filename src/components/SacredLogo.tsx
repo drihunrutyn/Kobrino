@@ -1,4 +1,5 @@
 import React from 'react';
+import {ArtImage} from './ArtImage';
 
 interface SacredLogoProps {
   className?: string;
@@ -11,9 +12,11 @@ interface SacredLogoProps {
  */
 export const SacredLogo: React.FC<SacredLogoProps> = ({className = '', size = 44}) => {
   return (
-    <img
-      src="./art/logo-sacred-dark.jpg"
+    <ArtImage
+      src="./art/logo-sacred-dark-1280.webp"
       alt="Эмблема Код Арины"
+      eager
+      sizes="96px"
       width={size}
       height={size}
       style={{width: size, height: size}}

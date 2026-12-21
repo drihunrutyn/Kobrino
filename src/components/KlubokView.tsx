@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Download, Sparkles, CheckCircle2, ArrowRight, RotateCcw} from 'lucide-react';
+import {Download, Share2, Sparkles, CheckCircle2, ArrowRight, RotateCcw} from 'lucide-react';
 import {
   AR_HEROES,
   LAB_VERSES,
@@ -9,6 +9,25 @@ import {
 } from '../data/museumData';
 import {JourneyState, ProgressSummary} from '../lib/journeyState';
 import {renderPostcardDataUrl} from '../lib/postcardCanvas';
+import {ArtImage} from './ArtImage';
+import {track} from '../lib/analytics';
+
+function dataUrlToFile(dataUrl: string, filename: string): File | null {
+  try {
+    const parts = dataUrl.split(',');
+    const mimeMatch = parts[0]?.match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(parts[1] || '');
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], {type: mime});
+    return new File([blob], filename, {type: mime});
+  } catch {
+    return null;
+  }
+}
 
 interface KlubokViewProps {
   state: JourneyState;
@@ -34,14 +53,32 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
   const [selectedArtId, setSelectedArtId] = useState<string>(
     unlockedHeroes[0]?.id || 'arina'
   );
+  const [nameDraft, setNameDraft] = useState<string>(state.visitorName);
+  const [debouncedName, setDebouncedName] = useState<string>(state.visitorName);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [rendering, setRendering] = useState<boolean>(false);
+  const [canShareFile, setCanShareFile] = useState<boolean>(false);
+
+  useEffect(() => {
+    setNameDraft(state.visitorName);
+    setDebouncedName(state.visitorName);
+  }, [state.visitorName]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedName(nameDraft);
+      if (nameDraft !== state.visitorName) {
+        onChangeVisitorName(nameDraft);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [nameDraft, onChangeVisitorName, state.visitorName]);
 
   const activeVerse = LAB_VERSES.find((v) => v.id === selectedQuoteId) || LAB_VERSES[0];
   const activeHero = AR_HEROES.find((h) => h.id === selectedArtId);
 
   const quoteText = `${activeVerse.beforeBlank} ${activeVerse.correctWord} ${activeVerse.afterBlank}`;
-  const artworkSrc = activeHero ? activeHero.image : './art/arina-storyteller.jpg';
+  const artworkSrc = activeHero ? activeHero.image : './art/arina-storyteller-1280.webp';
   const heroLabel = activeHero ? activeHero.name : 'Арина Родионовна';
 
   const collectedWordNames = ONOMASTICON_WORDS.filter((w) =>
@@ -52,7 +89,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
     let cancelled = false;
     setRendering(true);
     void renderPostcardDataUrl({
-      visitorName: state.visitorName,
+      visitorName: debouncedName,
       quote: quoteText,
       heroName: heroLabel,
       artworkSrc,
@@ -63,13 +100,20 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
       if (!cancelled) {
         setPreviewUrl(url);
         setRendering(false);
+        const file = dataUrlToFile(url, 'kod-ariny.png');
+        const supported =
+          Boolean(file) &&
+          typeof navigator !== 'undefined' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({files: [file as File]});
+        setCanShareFile(supported);
       }
     });
     return () => {
       cancelled = true;
     };
   }, [
-    state.visitorName,
+    debouncedName,
     quoteText,
     heroLabel,
     artworkSrc,
@@ -84,11 +128,30 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
     link.href = previewUrl;
     link.download = 'kod-ariny-otkrytka-kobrino.png';
     link.click();
+    track('postcard_download');
+  };
+
+  const handleShare = async () => {
+    if (!previewUrl) return;
+    const file = dataUrlToFile(previewUrl, 'kod-ariny.png');
+    if (!file || typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({
+        title: 'Код Арины — памятная открытка',
+        text: quoteText,
+        files: [file],
+      });
+      track('postcard_share');
+    } catch {
+      // Пользователь отменил отправку
+    }
   };
 
   const handleReset = () => {
     if (window.confirm('Стереть прогресс и начать новый клубок?')) {
       onResetJourney();
+      setNameDraft('');
+      setDebouncedName('');
       setSelectedQuoteId(LAB_VERSES[0].id);
       setSelectedArtId('arina');
     }
@@ -119,9 +182,10 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
         <div className="izba-frame flex flex-col justify-between rounded-xl bg-[#19130F] p-6 lg:col-span-5">
           <div className="space-y-5">
             <div className="relative overflow-hidden rounded-lg border border-[#E7B764]/25">
-              <img
-                src="./art/klubok-thread.jpg"
+              <ArtImage
+                src="./art/klubok-thread-1280.webp"
                 alt="Золотой клубок Арины"
+                sizes="(max-width: 1024px) 100vw, 420px"
                 className="h-52 w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#19130F] via-transparent to-transparent" />
@@ -231,7 +295,7 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
                     onClick={() => onNavigate('ar')}
                     className="inline-flex items-center gap-1 rounded border border-[#E7B764]/40 px-2.5 py-1 font-ui text-[11px] text-[#F3D28C]"
                   >
-                    <span>В AR-квест</span>
+                    <span>В квест</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 )}
@@ -258,8 +322,8 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
               <input
                 id="visitor-name"
                 type="text"
-                value={state.visitorName}
-                onChange={(e) => onChangeVisitorName(e.target.value)}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
                 placeholder="Например: Анна из Гатчины"
                 maxLength={48}
                 className="w-full rounded border border-[#E7B764]/30 bg-[#14100D] px-3 py-2 font-book text-sm text-[#FAF2E3] placeholder:text-[#8A7B64] focus:border-[#E7B764] focus:outline-none"
@@ -309,15 +373,29 @@ export const KlubokView: React.FC<KlubokViewProps> = ({
               </select>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={!previewUrl || rendering}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-md bg-[#E7B764] px-4 py-3 font-ui text-sm font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C] disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              <span>Скачать открытку (PNG)</span>
-            </button>
+            <div className="mt-2 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!previewUrl || rendering}
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#E7B764] px-4 py-3 font-ui text-sm font-medium text-[#14100D] transition-colors hover:bg-[#F3D28C] disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" />
+                <span>Скачать открытку (PNG)</span>
+              </button>
+
+              {canShareFile && (
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  disabled={!previewUrl || rendering}
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E7B764]/50 bg-[#241B14] px-4 py-2.5 font-ui text-sm font-medium text-[#F3D28C] transition-colors hover:border-[#E7B764] hover:bg-[#2F231A] disabled:opacity-50"
+                >
+                  <Share2 className="h-4 w-4" />
+                  <span>Поделиться</span>
+                </button>
+              )}
+            </div>
 
             <button
               type="button"

@@ -1,7 +1,6 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   Maximize2,
-  Minimize2,
   CheckCircle2,
   BookOpen,
   Sparkles,
@@ -15,6 +14,11 @@ import {
   RouteId,
 } from '../data/museumData';
 import {JourneyState} from '../lib/journeyState';
+import {ArtImage} from './ArtImage';
+import {track} from '../lib/analytics';
+
+const KIOSK_IDLE_MS = 60_000;
+const HOLD_EXIT_MS = 800;
 
 interface LabViewProps {
   state: JourneyState;
@@ -45,6 +49,15 @@ export const LabView: React.FC<LabViewProps> = ({
   const [subTab, setSubTab] = useState<'workshop' | 'lexicon'>('workshop');
   const [tabletMode, setTabletMode] = useState(initialTabletMode);
 
+  // Локальное эфемерное состояние для режима планшета в избе (без записи в localStorage)
+  const [kioskVerseChoices, setKioskVerseChoices] = useState<Record<string, string>>({});
+  const [kioskSolvedVerses, setKioskSolvedVerses] = useState<string[]>([]);
+
+  // Прогресс удержания кнопки выхода из режима планшета
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdStartRef = useRef<number | null>(null);
+  const holdRafRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (initialVerseId) {
       const found = LAB_VERSES.find((v) => v.id === initialVerseId);
@@ -56,27 +69,154 @@ export const LabView: React.FC<LabViewProps> = ({
     if (initialTabletMode) setTabletMode(true);
   }, [initialTabletMode]);
 
+  const cancelHoldExit = () => {
+    holdStartRef.current = null;
+    if (holdRafRef.current !== null) {
+      window.cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setHoldProgress(0);
+  };
+
+  const exitTabletMode = () => {
+    cancelHoldExit();
+    setKioskVerseChoices({});
+    setKioskSolvedVerses([]);
+    setTabletMode(false);
+  };
+
+  const startHoldExit = () => {
+    cancelHoldExit();
+    holdStartRef.current = performance.now();
+    const tick = (now: number) => {
+      if (holdStartRef.current === null) return;
+      const elapsed = now - holdStartRef.current;
+      const pct = Math.min(1, elapsed / HOLD_EXIT_MS);
+      setHoldProgress(pct);
+      if (pct >= 1) {
+        exitTabletMode();
+        return;
+      }
+      holdRafRef.current = window.requestAnimationFrame(tick);
+    };
+    holdRafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  useEffect(() => {
+    return () => cancelHoldExit();
+  }, []);
+
+  // Блокировка прокрутки фона в режиме планшета
   useEffect(() => {
     if (!tabletMode) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTabletMode(false);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
   }, [tabletMode]);
 
-  const chosenWord = state.verseChoices[activeVerse.id];
+  // Wake Lock API в режиме планшета
+  useEffect(() => {
+    if (!tabletMode) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let disposed = false;
+
+    const acquire = async () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      try {
+        if ('wakeLock' in navigator && navigator.wakeLock?.request) {
+          sentinel = await navigator.wakeLock.request('screen');
+        }
+      } catch {
+        // Wake Lock может быть не поддержан или отклонён
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void acquire();
+      }
+    };
+
+    void acquire();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (sentinel) {
+        void sentinel.release().catch(() => undefined);
+        sentinel = null;
+      }
+    };
+  }, [tabletMode]);
+
+  // Автосброс после 60 с простоя в режиме планшета
+  useEffect(() => {
+    if (!tabletMode) return;
+    let timer = window.setTimeout(() => {
+      setKioskVerseChoices({});
+      setKioskSolvedVerses([]);
+      setActiveVerse(LAB_VERSES[0]);
+    }, KIOSK_IDLE_MS);
+
+    const resetIdle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setKioskVerseChoices({});
+        setKioskSolvedVerses([]);
+        setActiveVerse(LAB_VERSES[0]);
+      }, KIOSK_IDLE_MS);
+    };
+
+    window.addEventListener('pointerdown', resetIdle, {passive: true});
+    window.addEventListener('keydown', resetIdle);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', resetIdle);
+      window.removeEventListener('keydown', resetIdle);
+    };
+  }, [tabletMode]);
+
+  const activeChoices = tabletMode ? kioskVerseChoices : state.verseChoices;
+  const activeSolved = tabletMode ? kioskSolvedVerses : state.solvedVerses;
+
+  const chosenWord = activeChoices[activeVerse.id];
   const chosenOption = activeVerse.options.find((o) => o.word === chosenWord);
-  const isSolved = state.solvedVerses.includes(activeVerse.id);
+  const isSolved = activeSolved.includes(activeVerse.id);
 
   const handleChoose = (option: LabVerseChallenge['options'][number]) => {
+    if (tabletMode) {
+      setKioskVerseChoices((prev) => ({...prev, [activeVerse.id]: option.word}));
+      if (option.isCorrect) {
+        setKioskSolvedVerses((prev) =>
+          prev.includes(activeVerse.id) ? prev : [...prev, activeVerse.id]
+        );
+      }
+      return;
+    }
+
     onSolveVerse(
       activeVerse.id,
       option.word,
       option.isCorrect,
       option.isCorrect ? activeVerse.dialectWordId : undefined
     );
+    if (option.isCorrect) {
+      track('verse_solved', {verseId: activeVerse.id});
+    }
   };
+
+  const enterTabletMode = () => {
+    setKioskVerseChoices({});
+    setKioskSolvedVerses([]);
+    setActiveVerse(LAB_VERSES[0]);
+    setTabletMode(true);
+  };
+
+  const ringRadius = 9;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - holdProgress);
 
   const paperContent = (
     <div
@@ -94,30 +234,23 @@ export const LabView: React.FC<LabViewProps> = ({
           <span className="h-px w-8 bg-[#8B6234]/50" />
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTabletMode((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded border border-[#8B6234]/35 bg-[#E6D9C2]/70 px-3 py-1.5 font-ui text-xs font-medium text-[#3D2918] transition-colors hover:bg-[#DFCEB1]"
-        >
-          {tabletMode ? (
-            <>
-              <Minimize2 className="h-3.5 w-3.5" />
-              <span>Выйти из режима планшета</span>
-            </>
-          ) : (
-            <>
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span>Режим планшета в избе</span>
-            </>
-          )}
-        </button>
+        {!tabletMode && (
+          <button
+            type="button"
+            onClick={enterTabletMode}
+            className="inline-flex items-center gap-1.5 rounded border border-[#8B6234]/35 bg-[#E6D9C2]/70 px-3 py-1.5 font-ui text-xs font-medium text-[#3D2918] transition-colors hover:bg-[#DFCEB1]"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>Режим планшета в избе</span>
+          </button>
+        )}
       </div>
 
       {/* Переключатель строк */}
       <div className="mt-5 flex flex-wrap gap-2">
         {LAB_VERSES.map((v, idx) => {
           const active = v.id === activeVerse.id;
-          const solved = state.solvedVerses.includes(v.id);
+          const solved = activeSolved.includes(v.id);
           return (
             <button
               key={v.id}
@@ -212,9 +345,10 @@ export const LabView: React.FC<LabViewProps> = ({
         {/* Живая картина к строке */}
         <div className="lg:col-span-5">
           <div className="overflow-hidden rounded-lg border border-[#8B6234]/40 bg-[#1B140F] shadow-lg">
-            <img
+            <ArtImage
               src={activeVerse.linkedPainting}
               alt={activeVerse.title}
+              sizes="(max-width: 1024px) 100vw, 400px"
               className={`aspect-[4/3] w-full object-cover transition-all duration-700 ${
                 isSolved ? 'opacity-100 saturate-100' : 'opacity-80 saturate-75'
               }`}
@@ -233,11 +367,45 @@ export const LabView: React.FC<LabViewProps> = ({
   if (tabletMode) {
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-[#14100D]/96 p-4 backdrop-blur-sm sm:p-8">
-        <div className="mx-auto flex max-w-4xl items-center justify-between pb-4 text-xs font-ui text-[#B3A48D]">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 pb-4 text-xs font-ui text-[#B3A48D]">
           <span>Экспозиционный режим планшета · Изба в Кобрино</span>
-          <span>
-            Разобрано строк: {state.solvedVerses.length} / {LAB_VERSES.length}
-          </span>
+          <div className="flex items-center gap-4">
+            <span>
+              Разобрано строк: {kioskSolvedVerses.length} / {LAB_VERSES.length}
+            </span>
+            <button
+              type="button"
+              onPointerDown={startHoldExit}
+              onPointerUp={cancelHoldExit}
+              onPointerLeave={cancelHoldExit}
+              onPointerCancel={cancelHoldExit}
+              onContextMenu={(e) => e.preventDefault()}
+              className="inline-flex select-none touch-none items-center gap-2 rounded border border-[#E7B764]/35 bg-[#1B140F] px-3 py-1.5 font-ui text-xs text-[#EDE2CF] transition-colors hover:border-[#E7B764]"
+            >
+              <svg className="h-5 w-5 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="rgba(231,183,100,0.25)"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#E7B764"
+                  strokeWidth="2.5"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>Выйти (удерживать)</span>
+            </button>
+          </div>
         </div>
         {paperContent}
       </div>

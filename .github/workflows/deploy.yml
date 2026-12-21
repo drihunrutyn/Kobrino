@@ -39,6 +39,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Size budget
+        run: node scripts/check-size.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
